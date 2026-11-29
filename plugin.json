@@ -1,0 +1,14 @@
+{
+  "name": "sectile-lite",
+  "displayName": "Sectile Lite",
+  "version": "0.1.0",
+  "description": "Multi-tracker Sectile workflow (clarify, specify, implement, review, handoff) and local Kanban board for GitHub Issues, Linear, and Local Markdown tasks.",
+  "author": {
+    "name": "Sectile Lite Contributors"
+  },
+  "suggestedPrompts": [
+    "Run /sectile-lite-setup to configure GitHub, Linear, or Local Markdown tasks",
+    "Run /sectile-lite-daily for a morning brief and next-ticket recommendations",
+    "Run /sectile-lite-board to launch the local multi-tracker Kanban board"
+  ]
+}

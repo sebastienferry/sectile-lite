@@ -1,0 +1,36 @@
+{
+  "name": "sectile-lite",
+  "version": "0.1.0",
+  "description": "Multi-tracker Sectile workflow (clarify, specify, implement, review, handoff) and local Kanban board for GitHub Issues, Linear, and Local Markdown tasks.",
+  "author": {
+    "name": "Sectile Lite Contributors"
+  },
+  "license": "MIT",
+  "keywords": [
+    "sectile",
+    "workflow",
+    "github",
+    "linear",
+    "markdown",
+    "kanban",
+    "sdd"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Sectile Lite",
+    "shortDescription": "Multi-tracker engineering workflow for GitHub, Linear, and Markdown tasks",
+    "longDescription": "Run the 5-stage Sectile engineering workflow (clarify, specify, implement, adjust, handoff), morning briefs, session dispatch, and a local Kanban board across GitHub Issues, Linear, and Local Markdown task files.",
+    "developerName": "Sectile Lite Contributors",
+    "category": "Productivity",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Run /sectile-lite-setup to configure GitHub, Linear, or Local Markdown tasks",
+      "Run /sectile-lite-daily for a morning brief and next-ticket recommendations",
+      "Run /sectile-lite-board to launch the local multi-tracker Kanban board"
+    ]
+  }
+}

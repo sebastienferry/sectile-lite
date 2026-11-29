@@ -1,0 +1,889 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sectile Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root {
+  --bg: #f5f6f8;
+  --surface: #ffffff;
+  --surface-2: #eceef1;
+  --input: #ffffff;
+  --border: #dde1e6;
+  --fg: #111315;
+  --fg-2: #4a525c;
+  --muted: #6b7480;
+  --accent: #1f7a55;
+  --accent-soft: rgb(31 122 85 / 0.12);
+  --danger: #c2360f;
+  --danger-soft: rgb(194 54 15 / 0.1);
+  --warn: #9a5b00;
+  --warn-soft: rgb(255 155 0 / 0.14);
+  --s-new: #7d8590;
+  --s-clarified: #2b7fb3;
+  --s-specified: #7a5cc4;
+  --s-implemented: #c27c0e;
+  --s-reviewed: #2f8a6d;
+  --s-finished: #3d9a4f;
+  --p-high: #c2360f;
+  --p-medium: #005eda;
+  --p-low: #7d8590;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1014; --surface: #1a1d22; --surface-2: #22262c; --input: #15181c; --border: #2c3138;
+    --fg: #f1f3f5; --fg-2: #c3c9d0; --muted: #8b949e; --accent: #34b37e; --accent-soft: rgb(52 179 126 / 0.16);
+    --danger: #f08a82; --danger-soft: rgb(240 138 130 / 0.12); --warn: #f0b765; --warn-soft: rgb(240 183 101 / 0.12);
+    --s-new: #8b949e; --s-clarified: #5ab0e6; --s-specified: #a68ad8; --s-implemented: #e0a443; --s-reviewed: #4cc49a; --s-finished: #6cc77c;
+    --p-high: #f08a82; --p-medium: #6aa9ff; --p-low: #8b949e;
+    color-scheme: dark;
+  }
+}
+html, body { height: 100%; margin: 0; }
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 13px; line-height: 1.4;
+  padding: 12px 16px 20px;
+}
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; position: relative; }
+.search { flex: 1 1 260px; min-width: 0; position: relative; }
+.search svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+#search {
+  width: 100%; padding: 7px 10px 7px 32px; border-radius: 7px; border: 1px solid var(--border);
+  background: var(--input); color: var(--fg); font: inherit;
+}
+.tb-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 7px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--fg-2); white-space: nowrap;
+}
+.tb-btn:hover:not(:disabled) { color: var(--fg); background: var(--surface-2); }
+.tb-btn.primary { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 500; }
+.tb-btn.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.tb-btn:disabled { opacity: .5; cursor: default; }
+.badge {
+  display: inline-grid; place-items: center; min-width: 17px; height: 17px; padding: 0 5px; border-radius: 999px;
+  background: var(--accent); color: var(--surface); font-size: 10.5px; font-weight: 600;
+}
+.pill {
+  padding: 6px 10px; border-radius: 7px; border: 1px solid var(--border); color: var(--fg-2);
+  background: var(--surface); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.tracker-pill {
+  font-family: var(--font-mono); font-size: 11.5px; border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  color: var(--accent); background: var(--accent-soft);
+}
+
+.popover {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(340px, 100%);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.28); padding: 12px;
+}
+.pop-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.pop-title { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.link { background: none; border: 0; padding: 0; color: var(--muted); font-size: 12px; }
+.link:hover { color: var(--accent); }
+.field { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 8px; margin-bottom: 6px; }
+.field label { color: var(--fg-2); }
+.field select, .field input {
+  width: 100%; min-width: 0; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--input); color: var(--fg); font: inherit;
+}
+.field input { font-family: var(--font-mono); font-size: 12px; }
+.status-list { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.status-row {
+  display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 8px; padding: 5px 6px;
+  border-radius: 6px; cursor: pointer; color: var(--fg-2);
+}
+.status-row:hover { background: var(--surface-2); }
+.status-row.on { background: var(--accent-soft); color: var(--fg); }
+.status-row input { margin: 0; accent-color: var(--accent); }
+.status-row .n { color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.sep { height: 1px; background: var(--border); margin: 10px -12px; }
+
+.board { display: grid; grid-template-columns: repeat(6, minmax(225px, 1fr)); gap: 10px; overflow-x: auto; padding-bottom: 6px; align-items: start; }
+.col {
+  min-width: 0; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--tone) 28%, var(--border));
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface));
+}
+.col-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-weight: 600; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--tone); flex: none; }
+.col-head .n { margin-left: auto; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+.cards { display: flex; flex-direction: column; gap: 8px; padding: 0 8px 8px; min-height: 24px; }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px 8px;
+  display: flex; flex-direction: column; gap: 6px; min-width: 0;
+}
+.card:hover { border-color: color-mix(in srgb, var(--tone) 45%, var(--border)); }
+.card-top { display: flex; align-items: center; gap: 7px; }
+.key { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); text-decoration: none; }
+.key:hover { color: var(--accent); text-decoration: underline; }
+.src {
+  display: inline-block; min-width: 0; max-width: 14em; padding: 0 7px; border-radius: 999px; border: 1px solid;
+  font-size: 11px; line-height: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help;
+}
+.src.label {
+  font-family: var(--font-mono); color: var(--tone); border-color: color-mix(in srgb, var(--tone) 45%, var(--border));
+  background: color-mix(in srgb, var(--tone) 10%, transparent);
+}
+.src.guessed { border-style: dashed; border-color: var(--muted); color: var(--muted); }
+.icon-btn {
+  margin-left: auto; padding: 3px; line-height: 0; border-radius: 6px; border: 1px solid transparent;
+  background: transparent; color: var(--muted);
+}
+.icon-btn:hover:not(:disabled) { color: var(--fg); background: var(--surface-2); border-color: var(--border); }
+.icon-btn:disabled { opacity: .35; cursor: default; }
+.icon-btn.done { color: var(--accent); }
+.title { margin: 0; font-size: 13px; color: var(--fg); overflow-wrap: anywhere; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; font-size: 11.5px; color: var(--muted); }
+.prio { display: inline-flex; align-items: center; gap: 5px; color: var(--fg-2); }
+.prio .dot { width: 6px; height: 6px; }
+.card-foot { display: flex; align-items: center; gap: 6px; }
+.assignee { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.card-foot .icon-btn { margin-left: auto; }
+
+.card[draggable="true"] { cursor: grab; }
+.card.moving { opacity: .55; }
+.card.dragging { opacity: .4; }
+.col.drop { border-color: var(--tone); box-shadow: inset 0 0 0 1px var(--tone); }
+
+.menu {
+  position: fixed; z-index: 30; min-width: 230px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 9px; box-shadow: 0 12px 32px rgb(0 0 0 / 0.28); padding: 4px;
+}
+.menu .menu-head { padding: 6px 9px 4px; font-size: 11.5px; color: var(--muted); }
+.menu button.current { color: var(--fg); font-weight: 600; }
+.menu button, .menu a {
+  display: flex; text-decoration: none; font-size: 13px; align-items: center; gap: 8px; width: 100%; text-align: left; padding: 7px 9px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--fg-2);
+}
+.menu a:hover, .menu button:hover:not(:disabled) { background: var(--surface-2); color: var(--fg); }
+.menu button:disabled { opacity: .4; cursor: default; }
+
+.notice { border-radius: 8px; padding: 9px 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.notice.warn { background: var(--warn-soft); color: var(--warn); }
+.notice.crit { background: var(--danger-soft); color: var(--danger); }
+.notice.ok { background: var(--accent-soft); color: var(--accent); }
+.notice p { margin: 0; flex: 1 1 260px; }
+.notice button { padding: 4px 10px; border-radius: 6px; border: 1px solid currentColor; background: transparent; }
+
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 7px; overflow: hidden; background: var(--surface); }
+.seg button { padding: 6px 8px; line-height: 0; border: 0; background: transparent; color: var(--muted); }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+
+#columns { width: min(240px, 100%); }
+.col-list { display: flex; flex-direction: column; gap: 2px; }
+
+.list-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
+table.list { width: 100%; border-collapse: collapse; font-size: 13px; }
+.list th {
+  text-align: left; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--muted); padding: 9px 10px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  position: sticky; top: 0; background: var(--surface);
+}
+.list th button { background: none; border: 0; padding: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; }
+.list th button:hover, .list th.sorted button { color: var(--accent); }
+.list td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.list tr:last-child td { border-bottom: 0; }
+.list tbody tr:hover { background: var(--surface-2); }
+.list td.k { white-space: nowrap; }
+.list td.k .key { color: var(--accent); }
+.list td.t { min-width: 240px; color: var(--fg); }
+.list td.c { white-space: nowrap; color: var(--fg-2); }
+.list td.dim { color: var(--muted); }
+.stage { display: inline-flex; align-items: center; gap: 6px; }
+.list td.a { white-space: nowrap; text-align: right; }
+.list td.a .act { display: inline-flex; gap: 4px; align-items: center; }
+.step-btn {
+  padding: 4px 10px; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: var(--accent-soft); color: var(--accent); font-weight: 500;
+}
+.step-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.step-btn:disabled { opacity: .4; cursor: default; }
+.empty-list { padding: 24px; text-align: center; color: var(--muted); }
+
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 40; background: rgb(0 0 0 / 0.48);
+  display: grid; place-items: center; padding: 16px;
+}
+.modal {
+  width: min(460px, 100%); background: var(--surface); border: 1px solid var(--border);
+  border-radius: 10px; padding: 16px; box-shadow: 0 18px 42px rgb(0 0 0 / 0.35);
+}
+.modal h2 { margin: 0 0 12px; font-size: 15px; }
+.modal-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.modal-field label { font-size: 12px; color: var(--fg-2); font-weight: 500; }
+.modal-field input, .modal-field select, .modal-field textarea {
+  width: 100%; padding: 7px 9px; border-radius: 6px; border: 1px solid var(--border);
+  background: var(--input); color: var(--fg); font: inherit;
+}
+.modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+
+footer { margin-top: 14px; color: var(--muted); font-size: 11.5px; max-width: 96ch; }
+footer code { font-family: var(--font-mono); font-size: 11px; }
+
+@media (max-width: 760px) {
+  .board { grid-template-columns: 1fr; overflow-x: visible; }
+  .popover { left: 0; right: auto; width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div class="toolbar" id="toolbar">
+  <div class="seg" role="group" aria-label="View">
+    <button type="button" id="viewBoard" aria-pressed="true" title="Board view"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4v12"/><path d="M12 4v8"/><path d="M18 4v14"/></svg></button>
+    <button type="button" id="viewList" aria-pressed="false" title="List view"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg></button>
+  </div>
+  <span class="pill tracker-pill" id="trackerPill">local</span>
+  <div class="search">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <label for="search" hidden>Search tickets</label>
+    <input id="search" placeholder="Search tickets..." autocomplete="off" spellcheck="false">
+  </div>
+  <button type="button" class="tb-btn" id="filtersBtn" aria-haspopup="dialog" aria-expanded="false">Filters <span class="badge" id="filtersBadge" hidden>0</span></button>
+  <button type="button" class="tb-btn" id="columnsBtn" aria-haspopup="dialog" aria-expanded="false" hidden>Columns <span class="badge" id="columnsBadge">0</span></button>
+  <span class="pill" id="countPill">…</span>
+  <button type="button" class="tb-btn" id="refreshBtn" title="Refresh tickets from active tracker">Refresh</button>
+  <button type="button" class="tb-btn primary" id="newTaskBtn" title="Create a new ticket in active tracker">+ New Task</button>
+  <button type="button" class="tb-btn" id="linkBtn" title="Copy a link that opens this view with its filters">Link</button>
+
+  <div class="popover" id="filters" role="dialog" aria-label="Filters" hidden>
+    <div class="pop-head"><span class="pop-title">Filters</span><button type="button" class="link" id="resetBtn">Reset</button></div>
+    <div class="field"><label for="fCycle">Cycle</label><select id="fCycle"></select></div>
+    <div class="field"><label for="fAssignee">Assignee</label><select id="fAssignee"></select></div>
+    <div class="field"><label for="fType">Type</label><select id="fType"></select></div>
+    <div class="field"><label for="fPriority">Priority</label><select id="fPriority"></select></div>
+    <div class="field"><label for="fQuery">Query</label><input id="fQuery" spellcheck="false" autocomplete="off"></div>
+    <div class="sep"></div>
+    <div class="pop-head"><span class="pop-title">Stages</span><button type="button" class="link" id="allStatusBtn">All</button></div>
+    <div class="status-list" id="statusList"></div>
+  </div>
+
+  <div class="popover" id="columns" role="dialog" aria-label="Columns" hidden>
+    <div class="pop-head"><span class="pop-title">Columns</span><button type="button" class="link" id="colsResetBtn">Reset</button></div>
+    <div class="col-list" id="colList"></div>
+  </div>
+</div>
+
+<div id="notice"></div>
+<main id="view"></main>
+<div class="menu" id="menu" role="menu" hidden></div>
+
+<div class="modal-backdrop" id="newTaskModal" hidden>
+  <div class="modal" role="dialog" aria-labelledby="newTaskTitle">
+    <h2 id="newTaskTitle">Create Ticket</h2>
+    <form id="newTaskForm">
+      <div class="modal-field">
+        <label for="ntTitle">Title</label>
+        <input id="ntTitle" required placeholder="Short imperative summary">
+      </div>
+      <div class="modal-field">
+        <label for="ntPriority">Priority</label>
+        <select id="ntPriority">
+          <option value="Medium" selected>Medium</option>
+          <option value="Urgent">Urgent</option>
+          <option value="High">High</option>
+          <option value="Low">Low</option>
+        </select>
+      </div>
+      <div class="modal-field">
+        <label for="ntDescription">Description</label>
+        <textarea id="ntDescription" rows="4" placeholder="Context and acceptance criteria..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="tb-btn" id="ntCancelBtn">Cancel</button>
+        <button type="submit" class="tb-btn primary" id="ntSubmitBtn">Create</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<footer>
+  Sectile Lite 0.1.0. A ticket's stage is its Sectile label (<code>#new</code>, <code>#clarified</code>, <code>#specified</code>, <code>#implemented</code>, <code>#reviewed</code>, <code>#finished</code>).
+  Next-step buttons copy or queue <code>/sectile-lite-&lt;skill&gt; &lt;KEY&gt;</code> for Antigravity or Codex sessions.
+  Drag a card or use <strong>Move to…</strong> to update its stage.
+</footer>
+
+<script>
+(() => {
+  const CONFIG = __BOARD_CONFIG__;
+  const DEFAULT_QUERY = CONFIG.query || "";
+  const PAGE_URL = CONFIG.url || "";
+
+  const STAGES = [
+    { id: "new", name: "To clarify", skill: "sectile-lite-clarify-issue", verb: "Clarify",
+      step: "Advance one step: clarify requirements", auto: "Autonomous: Clarify → Specify → Code → Adjust" },
+    { id: "clarified", name: "Clarified", skill: "sectile-lite-specify-issue", verb: "Specify",
+      step: "Advance one step: write technical specification", auto: "Autonomous: Specify → Code → Adjust" },
+    { id: "specified", name: "Specified", skill: "sectile-lite-implement-issue", verb: "Code",
+      step: "Advance one step: implement code and tests", auto: "Autonomous: Code → Adjust" },
+    { id: "implemented", name: "Implemented", skill: "sectile-lite-adjust-issue", verb: "Adjust",
+      step: "Advance one step: peer review and update PR", auto: "Adjust existing PR and stop for review" },
+    { id: "reviewed", name: "Reviewed", skill: "sectile-lite-handoff-issue", verb: "Handoff",
+      step: "Advance one step: verify merge and clean workspace", auto: null },
+    { id: "finished", name: "Finished", skill: null, verb: null, step: null, auto: null },
+  ];
+  const BY_ID = Object.fromEntries(STAGES.map(s => [s.id, s]));
+  const STAGE_RANK = Object.fromEntries(STAGES.map((s, i) => [s.id, i]));
+  const PRIORITY_RANK = ["blocker", "critical", "urgent", "highest", "high", "major", "medium", "low", "minor", "lowest", "trivial"];
+
+  const COLUMNS = [
+    { id: "stage", name: "Stage", on: true },
+    { id: "status", name: "Status", on: true },
+    { id: "priority", name: "Priority", on: true },
+    { id: "cycle", name: "Cycle", on: true },
+    { id: "assignee", name: "Assignee", on: true },
+    { id: "type", name: "Type", on: false },
+  ];
+  const DEFAULT_COLS = COLUMNS.filter(c => c.on).map(c => c.id);
+
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+  };
+
+  function blankState() {
+    return {
+      view: "board", query: DEFAULT_QUERY, cycle: "", assignee: "", type: "", priority: "",
+      stages: [], search: "", sort: { by: "stage", dir: 1 }, cols: DEFAULT_COLS.slice(),
+    };
+  }
+  function normalizeState(raw) {
+    const b = blankState();
+    if (!raw || typeof raw !== "object") return b;
+    const str = (v, d) => (typeof v === "string" ? v : d);
+    return {
+      view: raw.view === "list" ? "list" : "board",
+      query: str(raw.query, b.query),
+      cycle: str(raw.cycle, ""), assignee: str(raw.assignee, ""), type: str(raw.type, ""), priority: str(raw.priority, ""),
+      stages: Array.isArray(raw.stages) ? raw.stages.filter(s => BY_ID[s]) : [],
+      search: str(raw.search, ""),
+      sort: raw.sort && typeof raw.sort.by === "string" ? { by: raw.sort.by, dir: raw.sort.dir === -1 ? -1 : 1 } : b.sort,
+      cols: Array.isArray(raw.cols) ? raw.cols.filter(c => COLUMNS.some(x => x.id === c)) : b.cols,
+    };
+  }
+
+  function encodeView(st) {
+    const bytes = new TextEncoder().encode(JSON.stringify(st));
+    let bin = "";
+    for (const b of bytes) bin += String.fromCharCode(b);
+    return "v." + btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function decodeView(token) {
+    try {
+      const b64 = token.slice(2).replace(/-/g, "+").replace(/_/g, "/");
+      const bin = atob(b64 + "=".repeat((4 - b64.length % 4) % 4));
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    } catch { return null; }
+  }
+  function stateFromHash() {
+    const h = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+    if (h.startsWith("v.")) { const raw = decodeView(h); return raw ? normalizeState(raw) : null; }
+    return null;
+  }
+
+  let state = stateFromHash() || normalizeState(store.get("sectile.lite.board"));
+  function persist() { store.set("sectile.lite.board", state); }
+
+  let tickets = null;
+  let activeTracker = CONFIG.tracker || "local";
+  let activeProject = CONFIG.project || "";
+  let pendingActions = 0;
+  const moving = new Map();
+  let dragKey = null;
+
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") n.className = v;
+      else if (k === "text") n.textContent = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) n.append(kid);
+    return n;
+  }
+
+  const ICONS = {
+    dots: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+    step: '<path d="m9 18 6-6-6-6"/>',
+    auto: '<path d="m6 17 5-5-5-5"/><path d="m13 17 5-5-5-5"/>',
+    copy: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
+    open: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>',
+    move: '<path d="M5 9 2 12l3 3"/><path d="M19 9l3 3-3 3"/><path d="M2 12h20"/>',
+  };
+  function icon(name) {
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    for (const [k, v] of Object.entries({
+      width: 15, height: 15, viewBox: "0 0 24 24",
+      fill: name === "dots" ? "currentColor" : "none",
+      stroke: name === "dots" ? "none" : "currentColor",
+      "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true",
+    })) s.setAttribute(k, v);
+    s.innerHTML = ICONS[name];
+    return s;
+  }
+
+  function prioRank(name) { const i = PRIORITY_RANK.indexOf(String(name || "").toLowerCase()); return i < 0 ? 6 : i; }
+  function prioTone(name) {
+    const r = prioRank(name);
+    return r <= 4 ? "var(--p-high)" : r >= 7 ? "var(--p-low)" : "var(--p-medium)";
+  }
+  function stageOf(t) {
+    if (moving.has(t.key)) return { id: moving.get(t.key), inferred: false, label: `#${moving.get(t.key)}` };
+    const id = BY_ID[t.stage] ? t.stage : "new";
+    return { id, inferred: !!t.stageInferred, label: `#${id}` };
+  }
+  function sourceTag(t, st, inList) {
+    if (!st.inferred) {
+      return el("span", { class: "src label", text: st.label,
+        title: `Stage label ${st.label}. Tracker status: ${t.status || "none"}.` });
+    }
+    return el("span", { class: "src guessed", text: inList ? "guessed" : (t.status || "new"),
+      title: `No #stage label: inferred from status "${t.status || "none"}".` });
+  }
+
+  const UNASSIGNED = "__none__";
+  function passesFields(t) {
+    const assigneeName = t.assignee?.name || "";
+    if (state.assignee && (assigneeName || UNASSIGNED) !== state.assignee) return false;
+    if (state.type && (t.type || "") !== state.type) return false;
+    if (state.priority && (t.priority || "") !== state.priority) return false;
+    if (state.cycle) {
+      const cname = t.cycle?.name || "";
+      if (state.cycle === "__none__" && cname) return false;
+      if (state.cycle !== "__none__" && cname !== state.cycle) return false;
+    }
+    if (state.search) {
+      const q = state.search.toLowerCase();
+      const hay = [t.key, t.title, assigneeName, (t.labels || []).join(" ")].join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }
+  function visibleTickets() {
+    const out = [];
+    for (const t of tickets || []) {
+      if (!passesFields(t)) continue;
+      const st = stageOf(t);
+      if (state.stages.length && !state.stages.includes(st.id)) continue;
+      out.push([t, st]);
+    }
+    return out;
+  }
+  function activeFilterCount() {
+    return [state.cycle, state.assignee, state.type, state.priority].filter(Boolean).length
+      + (state.stages.length ? 1 : 0) + (state.query !== DEFAULT_QUERY ? 1 : 0);
+  }
+
+  function fillSelect(sel, placeholder, entries, value) {
+    const opts = [el("option", { value: "", text: placeholder })];
+    for (const [v, label] of entries) opts.push(el("option", { value: v, text: label }));
+    sel.replaceChildren(...opts);
+    sel.value = value;
+  }
+
+  function renderFilters() {
+    const list = tickets || [];
+    const assignees = new Set(), types = new Set(), prios = new Set(), cycles = new Set();
+    let unassigned = false, noCycle = false;
+    for (const t of list) {
+      if (t.assignee?.name) assignees.add(t.assignee.name); else unassigned = true;
+      if (t.type) types.add(t.type);
+      if (t.priority) prios.add(t.priority);
+      if (t.cycle?.name) cycles.add(t.cycle.name); else noCycle = true;
+    }
+    const people = [...assignees].sort().map(a => [a, a]);
+    if (unassigned) people.push([UNASSIGNED, "Unassigned"]);
+    const cycleOpts = [...cycles].sort().map(c => [c, c]);
+    if (noCycle) cycleOpts.push(["__none__", "No cycle"]);
+
+    fillSelect($("fCycle"), "All cycles", cycleOpts, state.cycle);
+    fillSelect($("fAssignee"), "All assignees", people, state.assignee);
+    fillSelect($("fType"), "All types", [...types].sort().map(t => [t, t]), state.type);
+    fillSelect($("fPriority"), "All priorities", [...prios].sort((a, b) => prioRank(a) - prioRank(b)).map(p => [p, p]), state.priority);
+    $("fQuery").value = state.query;
+
+    const counts = Object.fromEntries(STAGES.map(s => [s.id, 0]));
+    for (const t of list) if (passesFields(t)) counts[stageOf(t).id]++;
+    $("statusList").replaceChildren(...STAGES.map(s => {
+      const on = state.stages.includes(s.id);
+      return el("label", { class: "status-row" + (on ? " on" : "") },
+        el("input", { type: "checkbox", checked: on, onchange: () => {
+          state.stages = on ? state.stages.filter(x => x !== s.id) : state.stages.concat(s.id);
+          persist(); render();
+        } }),
+        el("span", { text: s.name }),
+        el("span", { class: "n", text: String(counts[s.id]) }));
+    }));
+    const n = activeFilterCount();
+    $("filtersBadge").hidden = !n;
+    $("filtersBadge").textContent = String(n);
+    $("filtersBtn").classList.toggle("on", n > 0);
+
+    $("colList").replaceChildren(...COLUMNS.map(c => {
+      const on = state.cols.includes(c.id);
+      return el("label", { class: "status-row" + (on ? " on" : "") },
+        el("input", { type: "checkbox", checked: on, onchange: () => {
+          state.cols = on ? state.cols.filter(x => x !== c.id) : COLUMNS.map(x => x.id).filter(x => x === c.id || state.cols.includes(x));
+          persist(); render();
+        } }),
+        el("span", { text: c.name }), el("span"));
+    }));
+    $("columnsBadge").textContent = `${state.cols.length}/${COLUMNS.length}`;
+  }
+
+  function showNotice(kind, text) {
+    $("notice").replaceChildren(text ? el("div", { class: `notice ${kind}`, role: "status" }, el("p", { text })) : "");
+  }
+  function flash(btn) {
+    const old = [...btn.childNodes];
+    btn.replaceChildren(icon("check"));
+    btn.classList.add("done");
+    setTimeout(() => { btn.replaceChildren(...old); btn.classList.remove("done"); }, 1400);
+  }
+  async function copyText(btn, text, notice) {
+    try {
+      await navigator.clipboard.writeText(text);
+      if (btn) flash(btn);
+      if (notice) showNotice("ok", notice);
+    } catch {
+      showNotice("warn", `Command: ${text}`);
+    }
+  }
+
+  async function api(path, body) {
+    const r = await fetch(path, body !== undefined
+      ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+      : { cache: "no-store" });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || r.statusText);
+    return data;
+  }
+
+  async function launch(btn, t, autonomous) {
+    const def = BY_ID[stageOf(t).id];
+    const skill = autonomous ? "sectile-lite-pickup-issue" : def.skill;
+    if (!skill) return;
+    const cmd = `/${skill} ${t.key}`;
+    try {
+      await api("/api/actions", {
+        type: "start", ticket: t.key, title: t.title, url: t.url,
+        skill, command: cmd, autonomous: !!autonomous,
+      });
+      if (btn) flash(btn);
+      copyText(null, cmd, `Queued start for ${t.key} (${cmd} copied to clipboard).`);
+      await fetchSearch();
+    } catch (err) {
+      showNotice("crit", `Could not queue ${t.key}: ${err.message}`);
+    }
+  }
+
+  async function moveTo(t, stageId) {
+    const from = stageOf(t);
+    if (moving.has(t.key) || (from.id === stageId && !from.inferred)) return;
+    moving.set(t.key, stageId);
+    render();
+    try {
+      const res = await api("/api/actions", { type: "move", ticket: t.key, stage: stageId });
+      moving.delete(t.key);
+      if (res.applied) {
+        showNotice("ok", `Moved ${t.key} to #${stageId}.`);
+      } else {
+        showNotice("warn", `Move of ${t.key} to #${stageId} queued for session action handler.`);
+      }
+      await fetchSearch();
+    } catch (err) {
+      moving.delete(t.key);
+      render();
+      showNotice("crit", `Move failed for ${t.key}: ${err.message}`);
+    }
+  }
+
+  const menu = $("menu");
+  function openMenu(btn, t) {
+    const def = BY_ID[stageOf(t).id];
+    const item = (ic, text, onclick, disabled) =>
+      el("button", { type: "button", role: "menuitem", disabled: !!disabled, onclick: e => { closeMenu(); onclick(e); } }, icon(ic), text);
+    const isWeb = /^https?:\/\//i.test(t.url || "");
+    const openItem = isWeb
+      ? el("a", { href: t.url, target: "_blank", rel: "noopener", role: "menuitem", onclick: closeMenu }, icon("open"), "Open in tracker")
+      : item("copy", "Copy file path", () => copyText(null, (t.url || "").replace(/^file:\/\//, ""), `Copied path for ${t.key}.`), !t.url);
+    menu.replaceChildren(
+      item("step", def.skill ? `Next: ${def.verb}` : "No next step", () => launch(btn, t, false), !def.skill),
+      item("auto", def.auto || "Merge stays manual", () => launch(btn, t, true), !def.auto),
+      item("copy", def.skill ? `Copy /${def.skill}` : "Nothing to copy",
+        () => copyText(null, `/${def.skill} ${t.key}`, `Copied: /${def.skill} ${t.key}`), !def.skill),
+      item("move", "Move to…", () => openMoveMenu(btn, t), moving.has(t.key)),
+      openItem,
+    );
+    placeMenu(btn);
+  }
+  function openMoveMenu(btn, t) {
+    const current = stageOf(t);
+    menu.replaceChildren(
+      el("div", { class: "menu-head", text: `Move ${t.key} to` }),
+      ...STAGES.map(s => el("button", {
+        type: "button", role: "menuitem",
+        class: s.id === current.id ? "current" : null,
+        disabled: s.id === current.id && !current.inferred,
+        onclick: () => { closeMenu(); moveTo(t, s.id); },
+      }, el("span", { class: "dot", style: `background: var(--s-${s.id})` }), s.name)),
+    );
+    placeMenu(btn);
+  }
+  function placeMenu(btn) {
+    menu.hidden = false;
+    const r = btn.getBoundingClientRect();
+    const w = menu.offsetWidth, h = menu.offsetHeight;
+    menu.style.left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)) + "px";
+    menu.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 4) : r.bottom + 4) + "px";
+    menu.querySelector("button:not(:disabled), a")?.focus();
+  }
+  function closeMenu() { menu.hidden = true; }
+
+  function renderKey(t) {
+    if (/^https?:\/\//i.test(t.url || "")) {
+      return el("a", { class: "key", href: t.url, target: "_blank", rel: "noopener", text: t.key });
+    }
+    return el("button", {
+      type: "button", class: "key", style: "background:none;border:0;padding:0;",
+      title: (t.url || "").replace(/^file:\/\//, ""),
+      onclick: () => copyText(null, (t.url || t.key).replace(/^file:\/\//, ""), `Copied path for ${t.key}`),
+      text: t.key,
+    });
+  }
+
+  function card(t, stage) {
+    const def = BY_ID[stage.id];
+    const busy = moving.has(t.key);
+    return el("article", {
+      class: "card" + (busy ? " moving" : ""), tabindex: "0",
+      draggable: !busy ? "true" : null, "data-key": t.key,
+      ondragstart: e => { dragKey = t.key; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", t.key); e.currentTarget.classList.add("dragging"); },
+      ondragend: e => { dragKey = null; e.currentTarget.classList.remove("dragging"); document.querySelectorAll(".col.drop").forEach(c => c.classList.remove("drop")); },
+    },
+      el("div", { class: "card-top" },
+        renderKey(t),
+        sourceTag(t, stage, false),
+        el("button", { type: "button", class: "icon-btn", "aria-label": `Actions for ${t.key}`, "aria-haspopup": "menu",
+          onclick: e => { e.stopPropagation(); openMenu(e.currentTarget, t); } }, icon("dots"))),
+      el("p", { class: "title", text: t.title || "(untitled)" }),
+      el("div", { class: "meta" },
+        t.priority ? el("span", { class: "prio" }, el("span", { class: "dot", style: `background:${prioTone(t.priority)}` }), t.priority) : null,
+        t.cycle?.name ? el("span", { text: t.cycle.name }) : null),
+      el("div", { class: "card-foot" },
+        el("span", { class: "assignee", text: t.assignee?.name || "Unassigned" }),
+        el("button", { type: "button", class: "icon-btn", disabled: !def.skill,
+          title: def.step || "Finished", "aria-label": def.step || "Finished",
+          onclick: e => launch(e.currentTarget, t, false) }, icon("step"))));
+  }
+
+  function renderBoard(rows) {
+    const groups = Object.fromEntries(STAGES.map(s => [s.id, []]));
+    for (const r of rows) groups[r[1].id].push(r);
+    return el("div", { class: "board" }, STAGES.map(s =>
+      el("section", {
+        class: "col", style: `--tone: var(--s-${s.id})`, "aria-label": s.name,
+        ondragover: e => { if (!dragKey) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; e.currentTarget.classList.add("drop"); },
+        ondragleave: e => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove("drop"); },
+        ondrop: e => {
+          e.preventDefault(); e.currentTarget.classList.remove("drop");
+          const key = dragKey || e.dataTransfer.getData("text/plain");
+          const t = (tickets || []).find(x => x.key === key);
+          dragKey = null;
+          if (t) moveTo(t, s.id);
+        },
+      },
+        el("div", { class: "col-head" }, el("span", { class: "dot" }), el("span", { text: s.name }),
+          el("span", { class: "n", text: String(groups[s.id].length) })),
+        el("div", { class: "cards" }, groups[s.id].map(([t, st]) => card(t, st))))));
+  }
+
+  const SORTERS = {
+    key: t => t.key.toLowerCase(),
+    title: t => (t.title || "").toLowerCase(),
+    stage: (t, st) => STAGE_RANK[st.id],
+    status: t => (t.status || "").toLowerCase(),
+    priority: t => prioRank(t.priority),
+    cycle: t => (t.cycle?.name || "").toLowerCase(),
+    assignee: t => (t.assignee?.name || "~").toLowerCase(),
+    type: t => (t.type || "").toLowerCase(),
+  };
+  function renderList(rows) {
+    const by = SORTERS[state.sort.by] ? state.sort.by : "stage";
+    const dir = state.sort.dir;
+    const sorted = rows.slice().sort((a, b) => {
+      const av = SORTERS[by](a[0], a[1]), bv = SORTERS[by](b[0], b[1]);
+      return dir * (av < bv ? -1 : av > bv ? 1 : 0);
+    });
+    const cols = COLUMNS.filter(c => state.cols.includes(c.id));
+    const head = (id, name) => el("th", { class: by === id ? "sorted" : null },
+      el("button", { type: "button", onclick: () => {
+        state.sort = { by: id, dir: state.sort.by === id ? -state.sort.dir : 1 };
+        persist(); render();
+      } }, name + (by === id ? (dir === 1 ? " ▲" : " ▼") : "")));
+    const cell = (c, t, st) => {
+      if (c.id === "stage") return el("td", { class: "c" }, el("span", { class: "stage", style: `--tone: var(--s-${st.id})` },
+        el("span", { class: "dot" }), BY_ID[st.id].name, sourceTag(t, st, true)));
+      if (c.id === "status") return el("td", { class: "c dim", text: t.status || "-" });
+      if (c.id === "priority") return el("td", { class: "c" }, t.priority
+        ? el("span", { class: "prio" }, el("span", { class: "dot", style: `background:${prioTone(t.priority)}` }), t.priority) : "-");
+      if (c.id === "cycle") return el("td", { class: "c dim", text: t.cycle?.name || "-" });
+      if (c.id === "assignee") return el("td", { class: "c dim", text: t.assignee?.name || "Unassigned" });
+      return el("td", { class: "c dim", text: t.type || "-" });
+    };
+    const body = sorted.map(([t, st]) => {
+      const def = BY_ID[st.id];
+      return el("tr", {},
+        el("td", { class: "k" }, renderKey(t)),
+        el("td", { class: "t", text: t.title || "(untitled)" }),
+        cols.map(c => cell(c, t, st)),
+        el("td", { class: "a" }, el("span", { class: "act" },
+          el("button", { type: "button", class: "step-btn", disabled: !def.skill,
+            title: def.step || "Finished", onclick: e => launch(e.currentTarget, t, false), text: def.verb || "Done" }),
+          el("button", { type: "button", class: "icon-btn", "aria-label": `Actions for ${t.key}`, "aria-haspopup": "menu",
+            onclick: e => { e.stopPropagation(); openMenu(e.currentTarget, t); } }, icon("dots")))));
+    });
+    return el("div", { class: "list-wrap" },
+      el("table", { class: "list" },
+        el("thead", {}, el("tr", {}, head("key", "Key"), head("title", "Title"), cols.map(c => head(c.id, c.name)), el("th", { style: "text-align:right" }, "Actions"))),
+        el("tbody", {}, body)),
+      sorted.length ? null : el("div", { class: "empty-list", text: tickets ? "No ticket matches these filters." : "Loading tickets…" }));
+  }
+
+  function render() {
+    $("trackerPill").textContent = activeProject ? `${activeTracker} · ${activeProject.split("/").slice(-2).join("/")}` : activeTracker;
+    renderFilters();
+    $("viewBoard").setAttribute("aria-pressed", String(state.view === "board"));
+    $("viewList").setAttribute("aria-pressed", String(state.view === "list"));
+    $("columnsBtn").hidden = state.view !== "list";
+    if (!tickets) {
+      $("view").replaceChildren(el("div", { class: "board" }, STAGES.map(s =>
+        el("section", { class: "col", style: `--tone: var(--s-${s.id})` },
+          el("div", { class: "col-head" }, el("span", { class: "dot" }), el("span", { text: s.name })),
+          el("div", { class: "cards" }, s.id === "new" ? [el("div", { class: "skeleton" })] : [])))));
+      $("countPill").textContent = "Loading…";
+      return;
+    }
+    const rows = visibleTickets();
+    $("view").replaceChildren(state.view === "list" ? renderList(rows) : renderBoard(rows));
+    const n = tickets.length;
+    $("countPill").textContent = rows.length === n ? `${n} ticket${n === 1 ? "" : "s"}` : `${rows.length} of ${n} tickets`;
+  }
+
+  async function fetchSearch() {
+    try {
+      const data = await api(`/api/search?q=${encodeURIComponent(state.query || "")}`);
+      tickets = data.tickets || [];
+      activeTracker = data.tracker || activeTracker;
+      activeProject = data.project || activeProject;
+      pendingActions = data.pendingActions || 0;
+      if (pendingActions > 0) {
+        showNotice("warn", `${pendingActions} action(s) queued in actions/pending/.`);
+      }
+      render();
+    } catch (err) {
+      showNotice("crit", `Failed to load tickets: ${err.message}`);
+    }
+  }
+
+  const pops = { filters: $("filters"), columns: $("columns") };
+  const popBtns = { filters: $("filtersBtn"), columns: $("columnsBtn") };
+  function setPopover(name, open) {
+    for (const [k, p] of Object.entries(pops)) {
+      const on = k === name && open;
+      p.hidden = !on;
+      popBtns[k].setAttribute("aria-expanded", String(on));
+    }
+    if (open) renderFilters();
+  }
+  for (const k of Object.keys(pops)) popBtns[k].addEventListener("click", e => { e.stopPropagation(); setPopover(k, pops[k].hidden); });
+  document.addEventListener("click", e => {
+    for (const [k, p] of Object.entries(pops)) if (!p.hidden && !p.contains(e.target)) setPopover(k, false);
+    if (!menu.hidden && !menu.contains(e.target)) closeMenu();
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { setPopover("", false); closeMenu(); $("newTaskModal").hidden = true; } });
+  addEventListener("scroll", closeMenu, true);
+
+  $("viewBoard").addEventListener("click", () => { state.view = "board"; persist(); render(); });
+  $("viewList").addEventListener("click", () => { state.view = "list"; persist(); render(); });
+  $("search").value = state.search;
+  $("search").addEventListener("input", e => { state.search = e.target.value.trim(); persist(); render(); });
+  for (const [id, key] of [["fCycle", "cycle"], ["fAssignee", "assignee"], ["fType", "type"], ["fPriority", "priority"]]) {
+    $(id).addEventListener("change", e => { state[key] = e.target.value; persist(); render(); });
+  }
+  $("fQuery").addEventListener("change", e => { state.query = e.target.value.trim(); persist(); fetchSearch(); });
+  $("allStatusBtn").addEventListener("click", () => { state.stages = []; persist(); render(); });
+  $("resetBtn").addEventListener("click", () => {
+    Object.assign(state, { query: DEFAULT_QUERY, cycle: "", assignee: "", type: "", priority: "", stages: [] });
+    persist(); fetchSearch();
+  });
+  $("colsResetBtn").addEventListener("click", () => { state.cols = DEFAULT_COLS.slice(); persist(); render(); });
+
+  $("refreshBtn").addEventListener("click", async () => {
+    const btn = $("refreshBtn");
+    btn.disabled = true;
+    btn.textContent = "Refreshing…";
+    try {
+      const res = await api("/api/refresh", { query: state.query || null });
+      showNotice("ok", `Refreshed ${res.count} ticket(s) from ${res.tracker}.`);
+      await fetchSearch();
+    } catch (err) {
+      showNotice("crit", `Refresh failed: ${err.message}`);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Refresh";
+    }
+  });
+
+  $("newTaskBtn").addEventListener("click", () => { $("newTaskModal").hidden = false; $("ntTitle").focus(); });
+  $("ntCancelBtn").addEventListener("click", () => { $("newTaskModal").hidden = true; });
+  $("newTaskForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const btn = $("ntSubmitBtn");
+    btn.disabled = true;
+    try {
+      const created = await api("/api/tickets", {
+        title: $("ntTitle").value.trim(),
+        priority: $("ntPriority").value,
+        description: $("ntDescription").value,
+      });
+      $("newTaskForm").reset();
+      $("newTaskModal").hidden = true;
+      showNotice("ok", `Created ${created.key}: ${created.title}`);
+      await fetchSearch();
+    } catch (err) {
+      showNotice("crit", `Create failed: ${err.message}`);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $("linkBtn").addEventListener("click", e => {
+    const token = encodeView(state);
+    const link = PAGE_URL ? `${PAGE_URL}#${token}` : `#${token}`;
+    copyText(e.currentTarget, link, "Copied a bookmark link for this filtered view.");
+  });
+
+  render();
+  fetchSearch();
+  setInterval(fetchSearch, 10000);
+})();
+</script>
+</body>
+</html>
