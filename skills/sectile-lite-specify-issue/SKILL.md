@@ -24,6 +24,8 @@ Produce a complete, verifiable specification separating behaviour and acceptance
 - `notes/<key-slug>.md` if present.
 
 ## Steps
+Before step 1, start the step per the session contract's **Stage Lifecycle**: run `sectile-lite start <key>` (`#clarified` → `#specifying`, skipped if already `#specifying`) and set the session title to `<key> · #specifying · <title>`.
+
 1. **Prepare worktree & workspace**: reuse assigned work branch/worktree (create `feat/<key-slug>-<slug>` only if none exists; never write on default branch). Prepare specification workspace per `workspace-contract`.
 2. **Author SDD artefacts**:
    - **Spec Kit** (`specs/<key-slug>-<slug>/`): write `spec.md` (prioritised user stories, functional requirements, Given/When/Then acceptance criteria), `plan.md` (architecture, contracts, target files), and `tasks.md` (ordered implementation + test plan).
@@ -44,5 +46,5 @@ Produce a complete, verifiable specification separating behaviour and acceptance
 ## Report
 - Written specification file paths and committed vs git-ignored status.
 - Branch / draft PR URL (if created) and any open items.
-- Next step (`/sectile-lite-implement-issue <key>`).
+- The **Stage Complete block** from the session contract (or **Stage paused** if the stage did not transition), naming the next step (`/sectile-lite-implement-issue <key>`).
 - End with the mandatory `### 📋 Status Update` block.

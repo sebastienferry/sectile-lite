@@ -25,6 +25,8 @@ Deliver a clean, up-to-date, reviewer-ready pull/merge request with all review f
 - Existing PR/MR comments and review feedback (`gh pr view` / `glab mr view`).
 
 ## Steps
+Before step 1, start the step per the session contract's **Stage Lifecycle**: run `sectile-lite start <key>` (`#implemented` → `#reviewing`, skipped if already `#reviewing`) and set the session title to `<key> · #reviewing · <title>`.
+
 1. **Verify existing PR/MR**: confirm a PR/MR exists for the branch (open, or already merged by human). Never create a new PR during adjustment.
 2. **Integrate base commits**: fetch `origin` and rebase onto (or merge, per repo policy) `origin/<default-branch>` so the branch is never behind default.
 3. **Peer review & fix**: audit the full diff against the specification for correctness, security, edge cases, missing tests, and affected docs. Fix actionable findings now.
@@ -46,5 +48,5 @@ Deliver a clean, up-to-date, reviewer-ready pull/merge request with all review f
 ## Report
 - Review findings and fixes applied.
 - Ready PR/MR URL and replayable test checklist.
-- Next step (`/sectile-lite-handoff-issue <key>` once merged).
+- The **Stage Complete block** from the session contract (or **Stage paused** if the stage did not transition), naming the next step: the human reviews and merges the PR, then `/sectile-lite-handoff-issue <key>`.
 - End with the mandatory `### 📋 Status Update` block.

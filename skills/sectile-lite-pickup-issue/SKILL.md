@@ -22,7 +22,7 @@ Take a single ticket from its current stage through clarification, specification
 ## Steps
 1. **Inspect ticket & existing work**: read current stage (`new`, `clarified`, `specified`, `implemented`, `reviewed`, `finished`), existing branch/worktree, specifications, and PRs. Verify existing artefacts before skipping any stage.
 2. **Prepare isolated worktree & branch**: reuse or create `feat/<key-slug>-<slug>` in its own worktree; never work on the default branch.
-3. **Run remaining stages sequentially**:
+3. **Run remaining stages sequentially**. Before each stage, run `sectile-lite start <key>` and set the title's stage segment to the in-progress label; after each `sectile-lite stage`, set it to the completed label (session contract **Stage Lifecycle**). Print progress as one line per finished stage (`✅ #specified → #implemented`) instead of a full Stage Complete block:
    - **If `new`**: run `clarify-issue` rules. If essential product questions remain open, publish the round via `sectile-lite comment`, mark session title `❓ `, ask the owner, and **stop without transitioning**. Otherwise commit/record decisions and advance via `sectile-lite stage <key> clarified`.
    - **If `clarified`**: run `specify-issue` rules (Spec Kit or OpenSpec), commit or record ignored specs, apply `prCreationStage == "specified"` if configured, and advance via `sectile-lite stage <key> specified`.
    - **If `specified`**: run `implement-issue` rules, implement checklist with tests, run build/lint/tests until green, push, open/reuse draft PR, run `sectile-lite link-pr`, and advance via `sectile-lite stage <key> implemented`.
@@ -35,6 +35,7 @@ Take a single ticket from its current stage through clarification, specification
 - Do not run nested stage session renames or duplicate `### 📋 Status Update` blocks; this outer skill owns the title and final status update.
 
 ## Report
-- Stages completed and verified (`clarified` -> `specified` -> `implemented` -> `reviewed`), or exact blocker.
+- Stages completed and verified (`clarified` -> `specified` -> `implemented` -> `reviewed`), or exact blocker with the in-progress label left in place.
+- One **Stage Complete block** for the last stage reached (or **Stage paused**), per the session contract.
 - Ready PR URL, test evidence, and next human step (review & merge, then `/sectile-lite-handoff-issue <key>`).
 - End with the mandatory `### 📋 Status Update` block.

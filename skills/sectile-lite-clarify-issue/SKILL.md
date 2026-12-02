@@ -24,7 +24,9 @@ Turn an ambiguous ticket into a settled clarification baseline (`docs/clarificat
 - Target code files and neighbouring features actually inspected in the repository.
 
 ## Steps
-1. **Identify session**: set title `<key> - <title>`, emit `Ticket: [<key>](<url>)`, inspect existing clarification rounds.
+Before step 1, start the step per the session contract's **Stage Lifecycle**: run `sectile-lite start <key>` (`#new` → `#clarifying`, skipped if already `#clarifying`) and set the session title to `<key> · #clarifying · <title>`.
+
+1. **Identify session**: emit `Ticket: [<key>](<url>)`, inspect existing clarification rounds.
 2. **Round 1** (if no report exists yet):
    - Restate the request in two sentences including explicit out-of-scope items.
    - List ambiguities (worst first, only where different readings produce different code).
@@ -48,5 +50,5 @@ Turn an ambiguous ticket into a settled clarification baseline (`docs/clarificat
 ## Report
 - Report path (`docs/clarifications/<key-slug>.md`) and commit/local status.
 - Current round number, settled decisions, and any numbered open questions.
-- Stage transition status and next step (`/sectile-lite-specify-issue <key>` when `✅`).
+- The **Stage Complete block** from the session contract (or **Stage paused** if the stage did not transition), naming the next step (`/sectile-lite-specify-issue <key>`).
 - End with the mandatory `### 📋 Status Update` block.

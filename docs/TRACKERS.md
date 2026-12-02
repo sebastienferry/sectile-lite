@@ -103,7 +103,8 @@ Settled decisions from round 1.
 - `sectile-lite doctor`
 - `sectile-lite list [--query Q] [--updated-since ISO] [--limit N] [--refresh]`
 - `sectile-lite get <key> [--no-comments]`
-- `sectile-lite stage <key> <stage> [--comment TEXT | --comment-file PATH]`
+- `sectile-lite start <key> [--from-stage STAGE]`: mark the step that starts from the current stage as in progress (`#specified` → `#implementing`) without advancing the stage
+- `sectile-lite stage <key> <stage> [--comment TEXT | --comment-file PATH]`: complete a stage (writes the canonical label and clears any in-progress label)
 - `sectile-lite comment <key> (--body TEXT | --body-file PATH)`
 - `sectile-lite link-pr <key> <pr-url> [--title TITLE]`
 - `sectile-lite update-description <key> (--body TEXT | --body-file PATH)`

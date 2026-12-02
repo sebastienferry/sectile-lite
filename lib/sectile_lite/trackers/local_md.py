@@ -15,7 +15,7 @@ from sectile_lite.models import (
     Comment,
     Cycle,
     Ticket,
-    extract_stage,
+    extract_stage_and_step,
     normalize_stage_name,
     replace_stage_label,
     slugify,
@@ -361,16 +361,22 @@ class LocalMarkdownTracker(TrackerAdapter):
         raw_labels = fm.get("labels")
         labels: list[str] = [str(x) for x in raw_labels] if isinstance(raw_labels, list) else []
         fm_stage = str(fm.get("stage") or "").strip()
-        if fm_stage and not any(l.lstrip("#").lower() == fm_stage.lower() for l in labels):
-            labels = replace_stage_label(labels, fm_stage)
-
-        stage, inferred = extract_stage(labels, status=status, status_category=status_cat)
+        fm_canonical = ""
         if fm_stage:
             try:
-                stage = normalize_stage_name(fm_stage)
-                inferred = False
+                fm_canonical = normalize_stage_name(fm_stage)
             except ValueError:
-                pass
+                fm_canonical = ""
+        # Front matter ``stage`` is authoritative; labels only add the in-progress step
+        # when they agree with it (``stage: specified`` + ``#implementing``).
+        label_stage, label_inferred, _ = extract_stage_and_step(labels)
+        if fm_canonical and (label_inferred or label_stage != fm_canonical):
+            labels = replace_stage_label(labels, fm_canonical)
+
+        stage, inferred, active_step = extract_stage_and_step(labels, status=status, status_category=status_cat)
+        if fm_canonical:
+            stage = fm_canonical
+            inferred = False
 
         assignee_raw = str(fm.get("assignee") or "").strip()
         assignee = Assignee(id=assignee_raw, name=assignee_raw) if assignee_raw else None
@@ -395,6 +401,7 @@ class LocalMarkdownTracker(TrackerAdapter):
             description=desc,
             stage=stage,
             stageInferred=inferred,
+            activeStep=active_step,
             status=status,
             statusCategory=status_cat,
             priority=str(fm.get("priority") or ""),
@@ -516,13 +523,13 @@ class LocalMarkdownTracker(TrackerAdapter):
         path = self._resolve_file(key)
         return self._read_ticket(path, include_comments=include_comments)
 
-    def set_stage(self, key: str, stage: str) -> Ticket:
+    def set_stage(self, key: str, stage: str, active: bool = False) -> Ticket:
         canonical = normalize_stage_name(stage)
         path = self._resolve_file(key)
         fm, body = parse_frontmatter(path.read_text(encoding="utf-8"))
         labels = [str(x) for x in fm.get("labels", [])] if isinstance(fm.get("labels"), list) else []
         fm["stage"] = canonical
-        fm["labels"] = replace_stage_label(labels, canonical)
+        fm["labels"] = replace_stage_label(labels, canonical, active=active)
         fm["updated"] = utc_now_iso()
         _atomic_write_text(path, dump_frontmatter(fm, body))
         return self._read_ticket(path, include_comments=True)

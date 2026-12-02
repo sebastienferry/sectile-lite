@@ -19,7 +19,7 @@ from sectile_lite.config import (
     load_config,
     write_json_atomic,
 )
-from sectile_lite.models import CheckResult, normalize_stage_name
+from sectile_lite.models import CheckResult, active_step_for, normalize_stage_name
 from sectile_lite.state import LocalState
 from sectile_lite.trackers import TrackerError, create_tracker
 
@@ -240,6 +240,20 @@ def _cmd_stage(cfg: ResolvedConfig, state: LocalState, args: argparse.Namespace,
     return 0
 
 
+def _cmd_start(cfg: ResolvedConfig, state: LocalState, args: argparse.Namespace, pretty: bool) -> int:
+    """Mark the step that starts from the ticket's current stage as in progress."""
+    tracker = create_tracker(cfg)
+    if args.from_stage:
+        base_stage = normalize_stage_name(args.from_stage)
+    else:
+        base_stage = tracker.get_ticket(args.key, include_comments=False).stage
+    step = active_step_for(base_stage)
+    updated = tracker.set_stage(args.key, base_stage, active=True)
+    state.upsert_ticket(updated)
+    _emit({"ticket": updated.to_dict(), "activeStep": step, "fromStage": base_stage}, pretty=pretty)
+    return 0
+
+
 def _cmd_comment(cfg: ResolvedConfig, state: LocalState, args: argparse.Namespace, pretty: bool) -> int:
     tracker = create_tracker(cfg)
     body = _read_body_arg(args.body, args.body_file)
@@ -432,6 +446,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_stage.add_argument("--comment", help="Optional stage report comment")
     p_stage.add_argument("--comment-file", help="Path to stage report Markdown file (or - for stdin)")
 
+    # start
+    p_start = sub.add_parser(
+        "start",
+        help="Mark the next step as in progress (e.g. #specified -> #implementing) without advancing the stage",
+    )
+    p_start.add_argument("key", help="Ticket key or URL")
+    p_start.add_argument(
+        "--from-stage",
+        help="Stage the step starts from (defaults to the ticket's current stage)",
+    )
+
     # comment
     p_comment = sub.add_parser("comment", help="Add a comment to a ticket")
     p_comment.add_argument("key", help="Ticket key or URL")
@@ -524,6 +549,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_get(cfg, state, args, pretty=args.pretty)
         if args.command == "stage":
             return _cmd_stage(cfg, state, args, pretty=args.pretty)
+        if args.command == "start":
+            return _cmd_start(cfg, state, args, pretty=args.pretty)
         if args.command == "comment":
             return _cmd_comment(cfg, state, args, pretty=args.pretty)
         if args.command == "link-pr":

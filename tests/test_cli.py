@@ -14,6 +14,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BIN = REPO_ROOT / "bin" / "sectile-lite"
 INSTALLER = REPO_ROOT / "scripts" / "install.sh"
+VERSION = re.search(r'__version__ = "([^"]+)"', (REPO_ROOT / "lib" / "sectile_lite" / "__init__.py").read_text()).group(1)
 
 EXPECTED_SKILLS = {
     "sectile-lite-setup",
@@ -80,6 +81,15 @@ class TestCliAndPackaging(unittest.TestCase):
             self.assertEqual(staged["ticket"]["stage"], "clarified")
             self.assertEqual(staged["commentsAdded"], 1)
 
+            started = run_cli("start", "DEV-001")
+            self.assertEqual(started["activeStep"], "specifying")
+            self.assertEqual(started["fromStage"], "clarified")
+            self.assertEqual(started["ticket"]["stage"], "clarified")
+            self.assertIn("#specifying", started["ticket"]["labels"])
+            done = run_cli("stage", "DEV-001", "specified")
+            self.assertEqual(done["ticket"]["activeStep"], "")
+            self.assertIn("#specified", done["ticket"]["labels"])
+
             linked = run_cli("link-pr", "DEV-001", "https://github.com/acme/repo/pull/10")
             self.assertTrue(linked["linked"])
 
@@ -113,7 +123,7 @@ class TestCliAndPackaging(unittest.TestCase):
             # Verify installed symlinked CLI resolves lib/ and references/ properly
             ver_proc = subprocess.run([str(cli_link), "--version"], capture_output=True, text=True, env=env, check=False)
             self.assertEqual(ver_proc.returncode, 0)
-            self.assertIn("0.1.0", ver_proc.stdout)
+            self.assertIn(VERSION, ver_proc.stdout)
 
             # Uninstall
             un_proc = subprocess.run([str(INSTALLER), "--uninstall"], capture_output=True, text=True, env=env, check=False)

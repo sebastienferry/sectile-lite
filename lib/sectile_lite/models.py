@@ -38,6 +38,27 @@ STAGE_COLORS: dict[str, str] = {
     "finished": "3d9a4f",
 }
 
+# In-progress ("active") step labels. Each one maps to the stage it starts from, so
+# ``#implementing`` still routes like ``#specified`` while telling readers that the
+# implementation is under way. The canonical stage only advances when the step ends.
+ACTIVE_STEPS: dict[str, str] = {
+    "clarifying": "new",
+    "specifying": "clarified",
+    "implementing": "specified",
+    "reviewing": "implemented",
+    "handing-off": "reviewed",
+}
+
+ACTIVE_STEP_FOR_STAGE: dict[str, str] = {base: step for step, base in ACTIVE_STEPS.items()}
+
+ACTIVE_STEP_COLORS: dict[str, str] = {
+    "clarifying": "8ec3e6",
+    "specifying": "b9a6e8",
+    "implementing": "e8b96a",
+    "reviewing": "7fc9ae",
+    "handing-off": "8fcf9b",
+}
+
 NEXT_SKILL: dict[str, str | None] = {
     "new": "sectile-lite-clarify-issue",
     "clarified": "sectile-lite-specify-issue",
@@ -58,46 +79,83 @@ def utc_now_iso() -> str:
 def normalize_stage_name(name: str) -> str:
     """Resolve a stage name or alias (with or without leading #) to a canonical stage."""
     cleaned = name.strip().lstrip("#").lower()
+    if cleaned in ACTIVE_STEPS:
+        raise ValueError(
+            f"{name!r} is an in-progress step label, not a stage; use `sectile-lite start <key>` "
+            f"to mark it, or one of {', '.join(STAGES)} to complete a stage"
+        )
     if cleaned not in STAGE_ALIASES:
         raise ValueError(f"Unknown stage {name!r}; expected one of {', '.join(STAGES)}")
     return STAGE_ALIASES[cleaned]
 
 
 def is_stage_label(label: str) -> bool:
-    """Return True if label corresponds to a Sectile stage label or alias."""
+    """Return True if label is a Sectile stage label, alias, or in-progress step label."""
     cleaned = label.strip().lstrip("#").lower()
-    return cleaned in STAGE_ALIASES
+    return cleaned in STAGE_ALIASES or cleaned in ACTIVE_STEPS
 
 
-def extract_stage(
+def active_step_for(stage: str) -> str:
+    """Return the in-progress step label name that starts from ``stage``.
+
+    Raises ``ValueError`` for ``finished`` (nothing left to start) or unknown stages.
+    """
+    canonical = normalize_stage_name(stage)
+    step = ACTIVE_STEP_FOR_STAGE.get(canonical)
+    if step is None:
+        raise ValueError(f"Stage {canonical!r} has no next step to start")
+    return step
+
+
+def stage_label_token(stage: str, active: bool = False) -> str:
+    """Return the label name (without ``#``) for a stage, or for its in-progress step."""
+    canonical = normalize_stage_name(stage)
+    return active_step_for(canonical) if active else canonical
+
+
+def stage_label_color(token: str) -> str:
+    """Return the hex color (without ``#``) for a stage or in-progress step label name."""
+    return STAGE_COLORS.get(token) or ACTIVE_STEP_COLORS.get(token) or "7d8590"
+
+
+def extract_stage_and_step(
     labels: list[str],
     status: str = "",
     status_category: str = "",
-) -> tuple[str, bool]:
-    """Determine (stage, inferred) from labels, falling back to status heuristics.
+) -> tuple[str, bool, str]:
+    """Return ``(stage, inferred, active_step)``.
 
-    The last explicit ``#<stage>`` label wins. When no explicit ``#`` stage label is
-    present, non-prefixed stage aliases are checked, and finally tracker status is
-    used to infer a stage.
+    ``active_step`` is the in-progress step name (e.g. ``implementing``) when the
+    winning stage label is an in-progress label, otherwise an empty string. The
+    returned ``stage`` is always canonical: the stage the step started from.
     """
-    explicit: str | None = None
-    unprefixed: str | None = None
+    explicit: tuple[str, str] | None = None
+    unprefixed: tuple[str, str] | None = None
     for raw in labels:
         text = str(raw).strip()
         if not text:
             continue
         cleaned = text.lstrip("#").lower()
         if cleaned in STAGE_ALIASES:
-            if text.startswith("#"):
-                explicit = STAGE_ALIASES[cleaned]
-            else:
-                unprefixed = STAGE_ALIASES[cleaned]
+            resolved = (STAGE_ALIASES[cleaned], "")
+        elif cleaned in ACTIVE_STEPS:
+            resolved = (ACTIVE_STEPS[cleaned], cleaned)
+        else:
+            continue
+        if text.startswith("#"):
+            explicit = resolved
+        else:
+            unprefixed = resolved
 
     if explicit is not None:
-        return explicit, False
+        return explicit[0], False, explicit[1]
     if unprefixed is not None:
-        return unprefixed, False
+        return unprefixed[0], False, unprefixed[1]
+    stage, _ = _infer_stage_from_status(status, status_category)
+    return stage, True, ""
 
+
+def _infer_stage_from_status(status: str, status_category: str) -> tuple[str, bool]:
     cat = (status_category or "").strip().lower()
     st = (status or "").strip()
     if cat in {"done", "completed", "closed"}:
@@ -109,15 +167,35 @@ def extract_stage(
     return "new", True
 
 
-def replace_stage_label(labels: list[str], target_stage: str) -> list[str]:
-    """Replace any existing stage labels with ``#<target_stage>`` preserving other labels."""
-    canonical = normalize_stage_name(target_stage)
+def extract_stage(
+    labels: list[str],
+    status: str = "",
+    status_category: str = "",
+) -> tuple[str, bool]:
+    """Determine (stage, inferred) from labels, falling back to status heuristics.
+
+    The last explicit ``#<stage>`` label wins. When no explicit ``#`` stage label is
+    present, non-prefixed stage aliases are checked, and finally tracker status is
+    used to infer a stage. In-progress labels (``#implementing``) resolve to the
+    stage they started from.
+    """
+    stage, inferred, _ = extract_stage_and_step(labels, status=status, status_category=status_category)
+    return stage, inferred
+
+
+def replace_stage_label(labels: list[str], target_stage: str, active: bool = False) -> list[str]:
+    """Replace any existing stage labels with ``#<target_stage>`` preserving other labels.
+
+    With ``active=True`` the new label is the in-progress step that starts from
+    ``target_stage`` (e.g. ``specified`` -> ``#implementing``).
+    """
+    token = stage_label_token(target_stage, active=active)
     kept: list[str] = []
     for raw in labels:
         text = str(raw).strip()
         if text and not is_stage_label(text):
             kept.append(text)
-    kept.append(f"#{canonical}")
+    kept.append(f"#{token}")
     return kept
 
 
@@ -294,6 +372,7 @@ class Ticket:
     description: str = ""
     stage: str = "new"
     stageInferred: bool = False
+    activeStep: str = ""
     status: str = ""
     statusCategory: str = "todo"
     priority: str = ""
@@ -319,6 +398,7 @@ class Ticket:
             "description": self.description,
             "stage": self.stage,
             "stageInferred": self.stageInferred,
+            "activeStep": self.activeStep,
             "status": self.status,
             "statusCategory": self.statusCategory,
             "priority": self.priority,
@@ -346,6 +426,7 @@ class Ticket:
             description=str(data.get("description") or ""),
             stage=str(data.get("stage") or "new"),
             stageInferred=bool(data.get("stageInferred", False)),
+            activeStep=str(data.get("activeStep") or ""),
             status=str(data.get("status") or ""),
             statusCategory=str(data.get("statusCategory") or "todo"),
             priority=str(data.get("priority") or ""),

@@ -24,6 +24,7 @@ When a workflow step references a conceptual operation, execute the correspondin
 | Run diagnostics | `sectile-lite doctor` |
 | List tickets (uses cache if fresh) | `sectile-lite list [--query "..."] [--refresh]` |
 | Read full ticket + comments | `sectile-lite get <key>` |
+| Mark the next step in progress (e.g. `#specified` → `#implementing`) | `sectile-lite start <key> [--from-stage <stage>]` |
 | Advance stage + optional report comment | `sectile-lite stage <key> <stage> [--comment-file <path>]` |
 | Post intermediate comment (auto-splits >30k chars) | `sectile-lite comment <key> --body-file <path>` |
 | Record PR/MR link on ticket | `sectile-lite link-pr <key> <pr-url>` |
@@ -34,8 +35,10 @@ When a workflow step references a conceptual operation, execute the correspondin
 
 ## Stage Labels & Verification
 
-- The six canonical stages are: `#new`, `#clarified`, `#specified`, `#implemented`, `#reviewed`, `#finished`.
-- A ticket carries at most one stage label; no stage label means `#new`.
+- The six canonical stages are: `#new`, `#clarified`, `#specified`, `#implemented`, `#reviewed`, `#finished`. A canonical label means the stage is **complete**.
+- While a step runs, the ticket carries its **in-progress label** instead: `#clarifying` (from `#new`), `#specifying` (from `#clarified`), `#implementing` (from `#specified`), `#reviewing` (from `#implemented`), `#handing-off` (from `#reviewed`). It resolves to the stage it started from, so routing is unchanged (`#implementing` still routes to `implement-issue`), and the CLI exposes it as `activeStep`.
+- A ticket carries at most one stage or in-progress label; no label means `#new`.
+- `sectile-lite start` only writes the in-progress label; it never advances the stage. `sectile-lite stage` always writes a canonical label and clears the in-progress one.
 - `sectile-lite stage` automatically re-reads the ticket's labels fresh before replacing every old stage label/alias while preserving all other labels, then reads the ticket back to confirm.
 - Never claim a stage transition succeeded unless `sectile-lite stage` returned exit code 0 and the returned JSON shows the expected `stage`.
 - Never mutate tracker workflow status columns automatically unless the user explicitly configured or requested it; stage labels own the Sectile Lite workflow.

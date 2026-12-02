@@ -23,7 +23,8 @@ Confirm the ticket's changes are merged into the default branch, publish a clear
 - Local state `sectile-lite state show` for recorded worktrees (`local.worktree`, `local.workspace`).
 
 ## Steps
-1. **Confirm merge**: verify via `gh pr view` / `glab mr view` or commit/content check that the ticket branch is merged into `origin/<default-branch>`. If not merged, **stop, report it, and clean nothing**.
+1. **Confirm merge**: verify via `gh pr view` / `glab mr view` or commit/content check that the ticket branch is merged into `origin/<default-branch>`. If not merged, **stop, report it, and clean nothing** (do not start the step).
+   - Once the merge is confirmed, start the step per the session contract's **Stage Lifecycle**: run `sectile-lite start <key>` (`#reviewed` → `#handing-off`) and set the session title to `<key> · #handing-off · <title>`.
 2. **Draft handover & acceptance checklist**:
    - Summarize what shipped, user-visible changes, and any open operational notes.
    - Provide a checkbox acceptance checklist (`- [ ] ...`) verifiable in the running product.
@@ -45,4 +46,5 @@ Confirm the ticket's changes are merged into the default branch, publish a clear
 - Handover summary and acceptance checklist.
 - Cleaned local worktrees/branches (or why preserved).
 - Follow-up ticket suggestions.
+- The **Stage Complete block** from the session contract (or **Stage paused** if the stage did not transition), naming the next step (none: the ticket is done).
 - End with the mandatory `### 📋 Status Update` block.

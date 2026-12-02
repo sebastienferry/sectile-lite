@@ -43,6 +43,22 @@ sectile-lite board --refresh --port 8765
 
 Open `http://127.0.0.1:8765/` in your browser:
 - Drag cards across the 6 stage columns (`new`, `clarified`, `specified`, `implemented`, `reviewed`, `finished`).
+- A dashed `▶ #implementing`-style tag means that step is running in a ticket session; the card stays in the column of the stage the step started from until the step completes.
 - Click **+ New Task** to create a ticket directly in the active tracker.
 - Click **Refresh** to reload tickets from GitHub, Linear, or Local Markdown.
 - Next-step buttons queue `start` actions and copy `/sectile-lite-<skill> <key>` to your clipboard.
+
+## Following a Ticket's Progress
+
+A ticket always carries exactly one Sectile label, and every ticket session shows that same label in its title (`ENG-42 · #implementing · Add OAuth login`), so the tracker, the board, and the session list agree.
+
+| Label while the step runs | Skill | Label once the step is complete | What comes next |
+| --- | --- | --- | --- |
+| `#clarifying` | `/sectile-lite-clarify-issue` | `#clarified` | `/sectile-lite-specify-issue` |
+| `#specifying` | `/sectile-lite-specify-issue` | `#specified` | `/sectile-lite-implement-issue` |
+| `#implementing` | `/sectile-lite-implement-issue` | `#implemented` | `/sectile-lite-adjust-issue` |
+| `#reviewing` | `/sectile-lite-adjust-issue` | `#reviewed` | You review and merge the PR, then `/sectile-lite-handoff-issue` |
+| `#handing-off` | `/sectile-lite-handoff-issue` | `#finished` | Nothing: the ticket is done |
+
+- When a step ends, the session prints a `✅ Stage complete: #<from> → #<to>` block with the next command and who acts.
+- When a step stops on open questions (`❓`) or a blocker (`❌`), the in-progress label stays and the session prints a `⏸ Stage paused` block with the command to resume.

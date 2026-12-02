@@ -15,11 +15,12 @@ from sectile_lite.models import (
     Comment,
     Cycle,
     Ticket,
-    extract_stage,
+    extract_stage_and_step,
     is_stage_label,
     normalize_stage_name,
+    stage_label_color,
+    stage_label_token,
     split_comment_parts,
-    STAGE_COLORS,
 )
 from sectile_lite.trackers.base import TrackerAdapter, TrackerError
 
@@ -130,7 +131,7 @@ class GitHubTracker(TrackerAdapter):
         gh_state = str(raw.get("state") or "OPEN").upper()
         status = "Closed" if gh_state == "CLOSED" else "Open"
         status_cat = "done" if gh_state == "CLOSED" else "todo"
-        stage, inferred = extract_stage(labels, status=status, status_category=status_cat)
+        stage, inferred, active_step = extract_stage_and_step(labels, status=status, status_category=status_cat)
 
         assignees = raw.get("assignees") or []
         assignee = None
@@ -180,6 +181,7 @@ class GitHubTracker(TrackerAdapter):
             description=str(raw.get("body") or ""),
             stage=stage,
             stageInferred=inferred,
+            activeStep=active_step,
             status=status,
             statusCategory=status_cat,
             priority=_priority_from_labels(labels),
@@ -306,7 +308,7 @@ class GitHubTracker(TrackerAdapter):
 
     def _ensure_stage_label(self, repo: str, stage: str) -> None:
         label = f"#{stage}"
-        color = STAGE_COLORS.get(stage, "7d8590")
+        color = stage_label_color(stage)
         subprocess.run(
             [
                 "gh",
@@ -326,16 +328,17 @@ class GitHubTracker(TrackerAdapter):
             check=False,
         )
 
-    def set_stage(self, key: str, stage: str) -> Ticket:
+    def set_stage(self, key: str, stage: str, active: bool = False) -> Ticket:
         canonical = normalize_stage_name(stage)
+        token = stage_label_token(canonical, active=active)
         repo, num = self._parse_key(key)
 
         fresh = json.loads(self._run_gh(["issue", "view", num, "-R", repo, "--json", "labels"]))
         current_labels = [str(l.get("name")) for l in (fresh.get("labels") or []) if isinstance(l, dict) and l.get("name")]
 
-        target_label = f"#{canonical}"
+        target_label = f"#{token}"
         to_remove = [l for l in current_labels if is_stage_label(l) and l != target_label]
-        self._ensure_stage_label(repo, canonical)
+        self._ensure_stage_label(repo, token)
 
         edit_args = ["issue", "edit", num, "-R", repo]
         if target_label not in current_labels:

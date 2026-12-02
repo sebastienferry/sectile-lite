@@ -39,8 +39,13 @@ class TrackerAdapter(ABC):
         """Fetch a single ticket by key or URL."""
 
     @abstractmethod
-    def set_stage(self, key: str, stage: str) -> Ticket:
-        """Update the ticket's ``#<stage>`` label cleanly and return the updated ticket."""
+    def set_stage(self, key: str, stage: str, active: bool = False) -> Ticket:
+        """Update the ticket's stage label cleanly and return the updated ticket.
+
+        With ``active=False`` the label becomes ``#<stage>`` (the stage is complete).
+        With ``active=True`` it becomes the in-progress step that starts from
+        ``stage`` (e.g. ``specified`` -> ``#implementing``).
+        """
 
     @abstractmethod
     def add_comment(self, key: str, body: str) -> list[Comment]:

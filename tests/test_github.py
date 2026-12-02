@@ -52,8 +52,13 @@ class TestGitHubTracker(unittest.TestCase):
             if cmd[:3] == ["gh", "label", "create"]:
                 return _FakeProc(0, "")
             if cmd[:3] == ["gh", "issue", "edit"]:
-                if "--add-label" in cmd:
-                    sample_issue["labels"] = [{"name": "bug"}, {"name": "#clarified"}]
+                names = [l["name"] for l in sample_issue["labels"]]
+                for flag, value in zip(cmd, cmd[1:]):
+                    if flag == "--remove-label" and value in names:
+                        names.remove(value)
+                    elif flag == "--add-label" and value not in names:
+                        names.append(value)
+                sample_issue["labels"] = [{"name": n} for n in names]
                 if "--body-file" in cmd and input is not None:
                     sample_issue["body"] = input
                 return _FakeProc(0, "")
@@ -82,6 +87,13 @@ class TestGitHubTracker(unittest.TestCase):
             self.assertEqual(updated.stage, "clarified")
             edit_cmds = [c for c, _ in calls if c[:3] == ["gh", "issue", "edit"]]
             self.assertTrue(any("--remove-label" in c and "#new" in c for c in edit_cmds))
+
+            started = tracker.set_stage("#42", "clarified", active=True)
+            self.assertEqual(started.stage, "clarified")
+            self.assertEqual(started.activeStep, "specifying")
+            label_creates = [c for c, _ in calls if c[:3] == ["gh", "label", "create"]]
+            self.assertEqual(label_creates[-1][3], "#specifying")
+            self.assertTrue(any("--remove-label" in c and "#clarified" in c for c, _ in calls if c[:3] == ["gh", "issue", "edit"]))
 
             tracker.add_comment("#42", "Long comment body")
             comment_calls = [(c, inp) for c, inp in calls if c[:3] == ["gh", "issue", "comment"]]

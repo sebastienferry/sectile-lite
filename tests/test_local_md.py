@@ -62,6 +62,19 @@ class TestLocalMarkdownTracker(unittest.TestCase):
             fm_after, _ = parse_frontmatter(md_path.read_text(encoding="utf-8"))
             self.assertEqual(fm_after["customTag"], "alpha")
 
+            self.assertEqual(t1_clar.activeStep, "")
+
+            t1_spec = tracker.set_stage("TASK-001", "clarified", active=True)
+            self.assertEqual(t1_spec.stage, "clarified")
+            self.assertEqual(t1_spec.activeStep, "specifying")
+            self.assertEqual(t1_spec.labels, ["auth", "#specifying"])
+            fm_active, _ = parse_frontmatter(md_path.read_text(encoding="utf-8"))
+            self.assertEqual(fm_active["stage"], "clarified")
+            self.assertEqual(tracker.get_ticket("TASK-001").activeStep, "specifying")
+            t1_back = tracker.set_stage("TASK-001", "clarified")
+            self.assertEqual(t1_back.labels, ["auth", "#clarified"])
+            self.assertEqual(t1_back.activeStep, "")
+
             tracker.add_comment("1", "Sectile · clarified\n\nSettled PKCE choices.")
             tracker.link_pr("TASK-001", "https://github.com/acme/app/pull/17")
             tracker.update_description("TASK-001", "Updated description.")

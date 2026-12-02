@@ -24,6 +24,8 @@ Ship the specified behaviour in clean, idiomatic code with automated tests and p
 - Surrounding repository conventions and real build/lint/test commands.
 
 ## Steps
+Before step 1, start the step per the session contract's **Stage Lifecycle**: run `sectile-lite start <key>` (`#specified` → `#implementing`, skipped if already `#implementing`) and set the session title to `<key> · #implementing · <title>`.
+
 1. **Worktree check**: confirm we are on the ticket's worktree and non-default branch.
 2. **Implement checklist**: work through `tasks.md` in small, buildable increments; add unit/integration tests covering new behaviour and edge cases; never force-add git-ignored spec files (`git add -f`).
 3. **Verify**: run real build, static analysis/linters, and test suite; fix in-scope failures until green and capture exact output.
@@ -46,5 +48,6 @@ Ship the specified behaviour in clean, idiomatic code with automated tests and p
 ## Report
 - Files changed and why.
 - Exact build, linter, and test command results.
-- Draft PR URL and next step (`/sectile-lite-adjust-issue <key>`).
+- Draft PR URL.
+- The **Stage Complete block** from the session contract (or **Stage paused** if the stage did not transition), naming the next step (`/sectile-lite-adjust-issue <key>`).
 - End with the mandatory `### 📋 Status Update` block.

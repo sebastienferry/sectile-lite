@@ -22,7 +22,7 @@ Process an ordered list of tickets sequentially inside a single dedicated batch 
 ## Steps
 1. **Create or reuse one shared batch worktree & branch** (e.g. `feat/batch-<first-key>-<count>`). Never work on the default branch.
 2. **Process each ticket in exact order**:
-   - Run clarification (`clarify-issue`), specification (`specify-issue`), and implementation (`implement-issue`) on the shared branch, transitioning each completed stage on its respective ticket (`sectile-lite stage <key> ...`).
+   - Run clarification (`clarify-issue`), specification (`specify-issue`), and implementation (`implement-issue`) on the shared branch, marking each ticket's step in progress before it runs (`sectile-lite start <key>`) and transitioning each completed stage on its respective ticket (`sectile-lite stage <key> ...`).
    - If any ticket blocks on an essential product question, preserve all completed work, report which tickets finished vs blocked, and stop safely.
 3. **Combined adjustment & PR**:
    - Once all tickets in the batch are implemented, integrate `origin/<default-branch>`, review the full combined diff, re-run build/lint/tests, push safely, and open/update **one combined PR** marked ready.

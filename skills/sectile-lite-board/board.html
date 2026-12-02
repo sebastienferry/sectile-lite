@@ -136,6 +136,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   background: color-mix(in srgb, var(--tone) 10%, transparent);
 }
 .src.guessed { border-style: dashed; border-color: var(--muted); color: var(--muted); }
+.src.active { border-style: dashed; font-weight: 600; }
+.src.active::before { content: "▶ "; }
 .icon-btn {
   margin-left: auto; padding: 3px; line-height: 0; border-radius: 6px; border: 1px solid transparent;
   background: transparent; color: var(--muted);
@@ -310,7 +312,8 @@ footer code { font-family: var(--font-mono); font-size: 11px; }
 </div>
 
 <footer>
-  Sectile Lite 0.1.0. A ticket's stage is its Sectile label (<code>#new</code>, <code>#clarified</code>, <code>#specified</code>, <code>#implemented</code>, <code>#reviewed</code>, <code>#finished</code>).
+  Sectile Lite 0.2.0. A ticket's stage is its Sectile label (<code>#new</code>, <code>#clarified</code>, <code>#specified</code>, <code>#implemented</code>, <code>#reviewed</code>, <code>#finished</code>).
+  A dashed <code>▶ #implementing</code>-style tag means that step is in progress; the stage label advances when it ends.
   Next-step buttons copy or queue <code>/sectile-lite-&lt;skill&gt; &lt;KEY&gt;</code> for Antigravity or Codex sessions.
   Drag a card or use <strong>Move to…</strong> to update its stage.
 </footer>
@@ -444,11 +447,16 @@ footer code { font-family: var(--font-mono); font-size: 11px; }
     return r <= 4 ? "var(--p-high)" : r >= 7 ? "var(--p-low)" : "var(--p-medium)";
   }
   function stageOf(t) {
-    if (moving.has(t.key)) return { id: moving.get(t.key), inferred: false, label: `#${moving.get(t.key)}` };
+    if (moving.has(t.key)) return { id: moving.get(t.key), inferred: false, active: "", label: `#${moving.get(t.key)}` };
     const id = BY_ID[t.stage] ? t.stage : "new";
-    return { id, inferred: !!t.stageInferred, label: `#${id}` };
+    const active = typeof t.activeStep === "string" ? t.activeStep : "";
+    return { id, inferred: !!t.stageInferred, active, label: active ? `#${active}` : `#${id}` };
   }
   function sourceTag(t, st, inList) {
+    if (st.active) {
+      return el("span", { class: "src label active", text: st.label,
+        title: `In progress: ${st.active} started from #${st.id}. The stage label advances when the step ends.` });
+    }
     if (!st.inferred) {
       return el("span", { class: "src label", text: st.label,
         title: `Stage label ${st.label}. Tracker status: ${t.status || "none"}.` });
@@ -689,7 +697,8 @@ footer code { font-family: var(--font-mono); font-size: 11px; }
       el("div", { class: "card-foot" },
         el("span", { class: "assignee", text: t.assignee?.name || "Unassigned" }),
         el("button", { type: "button", class: "icon-btn", disabled: !def.skill,
-          title: def.step || "Finished", "aria-label": def.step || "Finished",
+          title: stage.active ? `${def.step} (already in progress: #${stage.active})` : (def.step || "Finished"),
+          "aria-label": def.step || "Finished",
           onclick: e => launch(e.currentTarget, t, false) }, icon("step"))));
   }
 

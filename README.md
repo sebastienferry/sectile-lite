@@ -8,9 +8,9 @@ Licensed under [MIT](LICENSE). Zero external runtime dependencies (Python 3.9+ s
 
 | Tracker | Transport | Key Format | Stage Storage |
 | --- | --- | --- | --- |
-| **GitHub Issues** | `gh` CLI | `#42`, `owner/repo#42`, URL | `#<stage>` label on the issue |
-| **Linear** | `linear api` CLI or `$LINEAR_API_KEY` GraphQL | `ENG-123`, issue URL | `#<stage>` label on the issue |
-| **Local Markdown** | One `.md` file per task (`tasks/TASK-001-slug.md`) | `TASK-001`, `1`, file path | `stage` + `labels` in YAML frontmatter |
+| **GitHub Issues** | `gh` CLI | `#42`, `owner/repo#42`, URL | `#<stage>` label on the issue (or an in-progress label such as `#implementing`) |
+| **Linear** | `linear api` CLI or `$LINEAR_API_KEY` GraphQL | `ENG-123`, issue URL | `#<stage>` label on the issue (or an in-progress label such as `#implementing`) |
+| **Local Markdown** | One `.md` file per task (`tasks/TASK-001-slug.md`) | `TASK-001`, `1`, file path | `stage` + `labels` in YAML frontmatter (labels may hold an in-progress label) |
 
 ## Quickstart
 

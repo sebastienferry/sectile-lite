@@ -82,6 +82,7 @@ class BoardService:
                 if move.get("stage"):
                     ticket["stage"] = move["stage"]
                     ticket["stageInferred"] = False
+                    ticket["activeStep"] = ""
                 if isinstance(move.get("labels"), list):
                     ticket["labels"] = move["labels"]
             if q:

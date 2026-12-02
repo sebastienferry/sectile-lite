@@ -17,11 +17,12 @@ from sectile_lite.models import (
     Comment,
     Cycle,
     Ticket,
-    extract_stage,
+    extract_stage_and_step,
     is_stage_label,
     normalize_stage_name,
+    stage_label_color,
+    stage_label_token,
     split_comment_parts,
-    STAGE_COLORS,
 )
 from sectile_lite.trackers.base import TrackerAdapter, TrackerError
 
@@ -144,7 +145,7 @@ class LinearTracker(TrackerAdapter):
 
         labels_nodes = (node.get("labels") or {}).get("nodes") or []
         labels = [str(l.get("name")) for l in labels_nodes if isinstance(l, dict) and l.get("name")]
-        stage, inferred = extract_stage(labels, status=status, status_category=status_cat)
+        stage, inferred, active_step = extract_stage_and_step(labels, status=status, status_category=status_cat)
 
         assignee_obj = node.get("assignee")
         assignee = None
@@ -206,6 +207,7 @@ class LinearTracker(TrackerAdapter):
             description=str(node.get("description") or ""),
             stage=stage,
             stageInferred=inferred,
+            activeStep=active_step,
             status=status,
             statusCategory=status_cat,
             priority=str(node.get("priorityLabel") or ""),
@@ -388,7 +390,7 @@ class LinearTracker(TrackerAdapter):
           }
         }
         """
-        color = f"#{STAGE_COLORS.get(stage, '7d8590')}"
+        color = f"#{stage_label_color(stage)}"
         created = self._graphql(
             create_mut,
             {"input": {"name": target_name, "color": color, "teamId": team_id}},
@@ -398,8 +400,9 @@ class LinearTracker(TrackerAdapter):
             raise TrackerError(f"Failed to create Linear stage label {target_name!r}")
         return str(label_obj["id"])
 
-    def set_stage(self, key: str, stage: str) -> Ticket:
+    def set_stage(self, key: str, stage: str, active: bool = False) -> Ticket:
         canonical = normalize_stage_name(stage)
+        token = stage_label_token(canonical, active=active)
         node = self._fetch_issue_node(key, include_comments=False)
         issue_id = str(node["id"])
         team_id = str((node.get("team") or {}).get("id") or "")
@@ -410,7 +413,7 @@ class LinearTracker(TrackerAdapter):
             for lbl in current_nodes
             if isinstance(lbl, dict) and lbl.get("id") and not is_stage_label(str(lbl.get("name") or ""))
         ]
-        stage_label_id = self._resolve_or_create_stage_label(team_id, canonical)
+        stage_label_id = self._resolve_or_create_stage_label(team_id, token)
         if stage_label_id not in kept_ids:
             kept_ids.append(stage_label_id)
 

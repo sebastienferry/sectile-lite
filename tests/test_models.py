@@ -12,7 +12,9 @@ if str(LIB) not in sys.path:
 
 from sectile_lite.models import (  # noqa: E402
     Ticket,
+    active_step_for,
     extract_stage,
+    extract_stage_and_step,
     is_stage_label,
     normalize_stage_name,
     replace_stage_label,
@@ -40,6 +42,25 @@ class TestModels(unittest.TestCase):
         self.assertEqual(normalize_stage_name("CLOSED"), "finished")
         with self.assertRaises(ValueError):
             normalize_stage_name("nonexistent")
+
+    def test_active_step_labels(self) -> None:
+        self.assertEqual(extract_stage(["bug", "#implementing"]), ("specified", False))
+        self.assertEqual(extract_stage_and_step(["#implementing"]), ("specified", False, "implementing"))
+        self.assertEqual(extract_stage_and_step(["#clarified"]), ("clarified", False, ""))
+        self.assertEqual(extract_stage_and_step([]), ("new", True, ""))
+        self.assertEqual(extract_stage_and_step(["#Handing-Off"]), ("reviewed", False, "handing-off"))
+        self.assertTrue(is_stage_label("#reviewing"))
+        self.assertEqual(active_step_for("new"), "clarifying")
+        self.assertEqual(active_step_for("#implemented"), "reviewing")
+        with self.assertRaises(ValueError):
+            active_step_for("finished")
+        with self.assertRaises(ValueError) as ctx:
+            normalize_stage_name("implementing")
+        self.assertIn("sectile-lite start", str(ctx.exception))
+        self.assertEqual(replace_stage_label(["auth", "#specified"], "specified", active=True), ["auth", "#implementing"])
+        self.assertEqual(replace_stage_label(["auth", "#implementing"], "implemented"), ["auth", "#implemented"])
+        round_trip = Ticket.from_dict({"key": "X-1", "stage": "specified", "activeStep": "implementing"})
+        self.assertEqual(round_trip.to_dict()["activeStep"], "implementing")
 
     def test_split_comment_parts_preserves_all_text(self) -> None:
         short = "Hello world"
