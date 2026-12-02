@@ -6,7 +6,7 @@
 
 `./scripts/install.sh --antigravity --cli` links this repository into `~/.gemini/config/plugins/sectile-lite` and exposes `bin/sectile-lite` in `~/.local/bin/sectile-lite`.
 
-Antigravity automatically discovers `plugin.json` and all 13 `skills/sectile-lite-*/SKILL.md` skills. Restart or start a new conversation and verify with `/sectile-lite-setup check`.
+Antigravity automatically discovers `plugin.json` and all 14 `skills/sectile-lite-*/SKILL.md` skills. Restart or start a new conversation and verify with `/sectile-lite-setup check`.
 
 ### Codex
 
@@ -47,6 +47,17 @@ Open `http://127.0.0.1:8765/` in your browser:
 - Click **+ New Task** to create a ticket directly in the active tracker.
 - Click **Refresh** to reload tickets from GitHub, Linear, or Local Markdown.
 - Next-step buttons queue `start` actions and copy `/sectile-lite-<skill> <key>` to your clipboard.
+
+## What to Work on Next
+
+`/sectile-lite-next` (or "what's next" in the `🧭 DAILY` session) recommends the tickets to work on now, each with its reason and command, then starts the one you pick. The ranking comes from the read-only CLI command, which you can also run yourself:
+
+```bash
+sectile-lite next --format markdown
+sectile-lite next --count 5 --running ENG-42 --queued ENG-50
+```
+
+It puts first what blocks others (a `blocker` label), then what is due by tomorrow, then work already in flight (furthest stage first, stale tickets first), then priority. Set `ranking`, `recommendations`, `staleDays`, `workHours` and `me` (your assignee ids or names) in `~/.config/sectile-lite/daily.json` to tune it. It never writes to the tracker or the local cache; see `sectile-lite contract scout`.
 
 ## Following a Ticket's Progress
 

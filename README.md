@@ -54,6 +54,7 @@ Or run `/sectile-lite-setup` inside Antigravity or Codex for interactive configu
 | `/sectile-lite-daily` | Morning brief, triage, and day orchestrator |
 | `/sectile-lite-board` | Local Kanban & list board at `http://127.0.0.1:8765/` |
 | `/sectile-lite-dispatch` | Open one isolated session/worktree per ticket |
+| `/sectile-lite-next` | Which ticket to work on next, with its reason and command; starts the one you pick |
 | `/sectile-lite-clarify-issue` | `#new` → `#clarified` iterative clarification rounds |
 | `/sectile-lite-specify-issue` | `#clarified` → `#specified` Spec Kit or OpenSpec specs |
 | `/sectile-lite-implement-issue` | `#specified` → `#implemented` code, tests, draft PR |

@@ -15,11 +15,14 @@ from sectile_lite.board_server import BoardService, make_board_server
 from sectile_lite.config import (
     PROJECT_CONFIG_FILENAME,
     ResolvedConfig,
+    daily_config_path,
+    read_json,
     global_config_path,
     load_config,
     write_json_atomic,
 )
-from sectile_lite.models import CheckResult, active_step_for, normalize_stage_name
+from sectile_lite.models import CheckResult, Ticket, active_step_for, normalize_stage_name
+from sectile_lite.scout import format_markdown, rank_tickets
 from sectile_lite.state import LocalState
 from sectile_lite.trackers import TrackerError, create_tracker
 
@@ -28,6 +31,7 @@ _CONTRACT_FILES: dict[str, str] = {
     "workspace": "workspace-contract.md",
     "session": "session-contract.md",
     "pr-policy": "pr-policy.md",
+    "scout": "ticket-scout.md",
 }
 
 
@@ -240,6 +244,48 @@ def _cmd_stage(cfg: ResolvedConfig, state: LocalState, args: argparse.Namespace,
     return 0
 
 
+def _cmd_next(cfg: ResolvedConfig, state: LocalState, args: argparse.Namespace, pretty: bool) -> int:
+    """Rank tickets read-only: from the cache when fresh, else from the tracker in memory."""
+    daily = read_json(daily_config_path(), {}) or {}
+    if not isinstance(daily, dict):
+        daily = {}
+    tracker = create_tracker(cfg)
+    query = args.query if args.query is not None else ""
+    read = "cache"
+    if not args.refresh and state.is_fresh(
+        cfg.cache_minutes, query=query, tracker=cfg.tracker_type, project=tracker.project_id()
+    ):
+        data = state.load()
+        tickets = [
+            Ticket.from_dict(entry["ticket"])
+            for entry in data.get("tickets", {}).values()
+            if isinstance(entry, dict) and isinstance(entry.get("ticket"), dict)
+        ]
+    else:
+        # Never written back: the daily brief owns the cache and compares the
+        # tracker with it to tell what moved since its last run.
+        tickets = tracker.list_tickets(query=args.query, limit=args.limit)
+        read = "tracker"
+    sessions_given = args.running is not None or args.queued is not None
+    result = rank_tickets(
+        tickets,
+        count=args.count if args.count is not None else daily.get("recommendations"),
+        ranking=daily.get("ranking"),
+        stale_days=daily.get("staleDays"),
+        work_hours=daily.get("workHours"),
+        running=(args.running or []) if sessions_given else None,
+        queued=(args.queued or []) if sessions_given else None,
+        me=args.me or daily.get("me"),
+    )
+    result.update({"tracker": cfg.tracker_type, "project": tracker.project_id(), "read": read, "considered": len(tickets)})
+    if args.format == "markdown":
+        print(format_markdown(result))
+        return 0
+    result["markdown"] = format_markdown(result)
+    _emit(result, pretty=pretty)
+    return 0
+
+
 def _cmd_start(cfg: ResolvedConfig, state: LocalState, args: argparse.Namespace, pretty: bool) -> int:
     """Mark the step that starts from the ticket's current stage as in progress."""
     tracker = create_tracker(cfg)
@@ -434,6 +480,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_list.add_argument("--limit", type=int, default=100)
     p_list.add_argument("--refresh", action="store_true", help="Bypass cache and query tracker")
 
+    # next
+    p_next = sub.add_parser("next", help="Recommend the next tickets to work on (read-only ranking)")
+    p_next.add_argument("--count", type=int, help="How many recommendations (default: daily.json recommendations, else 3)")
+    p_next.add_argument("--query", help="Tracker filter/search query")
+    p_next.add_argument("--limit", type=int, default=100, help="Maximum tickets read from the tracker")
+    p_next.add_argument("--refresh", action="store_true", help="Read the tracker even when the cache is fresh")
+    p_next.add_argument("--running", nargs="*", metavar="KEY", help="Tickets whose session is working")
+    p_next.add_argument("--queued", nargs="*", metavar="KEY", help="Tickets queued for a session")
+    p_next.add_argument("--me", nargs="*", metavar="ID", help="Your assignee ids or names (default: daily.json me)")
+    p_next.add_argument("--format", choices=["json", "markdown"], default="json")
+
     # get
     p_get = sub.add_parser("get", help="Get full ticket details")
     p_get.add_argument("key", help="Ticket key or URL")
@@ -545,6 +602,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_doctor(cfg, state, pretty=args.pretty)
         if args.command == "list":
             return _cmd_list(cfg, state, args, pretty=args.pretty)
+        if args.command == "next":
+            return _cmd_next(cfg, state, args, pretty=args.pretty)
         if args.command == "get":
             return _cmd_get(cfg, state, args, pretty=args.pretty)
         if args.command == "stage":

@@ -12,9 +12,9 @@ This repository contains the multi-tracker, multi-host **Sectile Lite** plugin f
 ## Repository Layout
 
 - `bin/sectile-lite` — Executable CLI entrypoint resolving `lib/` via symlink-safe path resolution.
-- `lib/sectile_lite/` — Core library (`models.py`, `config.py`, `state.py`, `board_server.py`, `cli.py`, and `trackers/`).
-- `references/` — Shared workflow contracts (`tracker-contract.md`, `workspace-contract.md`, `session-contract.md`, `pr-policy.md`).
-- `skills/sectile-lite-*/` — 13 workflow and workstation skills (`SKILL.md` + `board.html`).
+- `lib/sectile_lite/` — Core library (`models.py`, `config.py`, `state.py`, `scout.py`, `board_server.py`, `cli.py`, and `trackers/`).
+- `references/` — Shared workflow contracts (`tracker-contract.md`, `workspace-contract.md`, `session-contract.md`, `pr-policy.md`, `ticket-scout.md`).
+- `skills/sectile-lite-*/` — 14 workflow and workstation skills (`SKILL.md` + `board.html`).
 - `scripts/install.sh` — Cross-host installer for Antigravity, Codex, and `~/.local/bin`.
 - `plugin.json`, `.codex-plugin/plugin.json`, `.claude-plugin/plugin.json` — Host manifests.
 - `docs/` — User guide, tracker reference, and ADRs.

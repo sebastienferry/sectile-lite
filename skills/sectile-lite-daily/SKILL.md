@@ -8,6 +8,7 @@ description: "Run your morning brief across GitHub, Linear, or Local Markdown ti
 Load before executing:
 - `sectile-lite contract tracker`
 - `sectile-lite contract session`
+- `sectile-lite contract scout`
 
 Read customisations (`<workspace>/.sectile-lite/daily.md`, `~/.config/sectile-lite/daily.md`). Support `customize` / `customize team`.
 
@@ -29,10 +30,10 @@ Produce a concise, actionable morning brief from the configured tracker (`github
    - **Triage** (max 3 proposals): newcomers outside active sprint/cycle or needing priority adjustment, each with a concrete reason.
    - **In flight**: `#clarified`, `#specified`, `#implemented`, `#reviewed` tickets with PR links and staleness flag (`> staleDays`).
    - **Moved since last brief**: stage/status/assignee changes compared to previous `tickets.json`.
-   - **Next**: up to `next` ranked tickets with their `/sectile-lite-<skill> <key>` command.
+   - **Next**: up to `next` tickets ranked by the ticket scout (`sectile-lite next --cwd "." --count <next> --running <keys> --queued <keys>`, see the scout contract), after what waits on the user, each with its reason and `/sectile-lite-<skill> <key>` command.
 5. **Approve & apply triage** (skip in `dry-run`): ask once for batch approval, then apply each approved item with `sectile-lite triage <key> [--priority ...] [--cycle ...] --comment "Daily triage: <reason>"`.
 6. **Start selected tickets**: hand user-picked tickets to `sectile-lite-dispatch`, respect `limit`, update `lastRunAt` in `daily.json` (outside `dry-run`), and process any pending local board actions (`sectile-lite state actions list`).
-7. **Stay orchestrator**: end every reply with a **🧭 Next** recommendation (user attention items first, then in-flight, then new work).
+7. **Stay orchestrator**: end every reply with a **🧭 Next** recommendation: user attention items first, then the scout's ranking (`recommendations` tickets, 3 by default). Ask the scout again when something changed (a session reported, a board action was applied, a slot freed) and reuse its last list otherwise. "What's next" (or `/sectile-lite-next`) asks the scout alone, without a full brief; "brief" or "refresh" reruns steps 3 to 6.
 
 ## Do not
 - Do not perform ticket coding/specification work directly inside the daily session.

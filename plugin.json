@@ -1,7 +1,7 @@
 {
   "name": "sectile-lite",
   "displayName": "Sectile Lite",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Multi-tracker Sectile workflow (clarify, specify, implement, review, handoff) and local Kanban board for GitHub Issues, Linear, and Local Markdown tasks.",
   "author": {
     "name": "Sectile Lite Contributors"

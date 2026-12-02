@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-02
+
+### Added
+- `sectile-lite next`: a read-only ticket scout that ranks the open tickets and recommends what to work on next, each with its reason and its `/sectile-lite-<skill> <key>` command. Default ranking: tickets labelled `blocker`, then due dates (today, tomorrow, overdue), then in-flight work furthest stage first (stale tickets first within a stage), then priority, then tracker order; configurable through `ranking`, `recommendations`, `staleDays`, `workHours` and the new `me` key of `daily.json`. Running, queued, finished and future-cycle tickets, and tickets assigned to someone else, are set aside with a reason; a ticket on an in-progress step label becomes a `resume` recommendation. It reads the cache when fresh, otherwise the tracker in memory only, and never writes `tickets.json`.
+- `sectile-lite-next` skill: the same recommendations on demand from any session, with what waits on the user first, then starts the picked ticket through `sectile-lite-dispatch`.
+- Ticket scout contract (`sectile-lite contract scout`, `references/ticket-scout.md`): the deterministic ranking in the CLI and the judgment (sessions waiting, reviews, mentions) left to the calling skill.
+
+### Changed
+- `sectile-lite-daily` ranks its Next section and every 🧭 Next recommendation through `sectile-lite next`, so the daily brief and `sectile-lite-next` always agree; "what's next" in the master session asks the scout alone instead of rerunning the brief.
+
 ## [0.2.0] - 2026-12-02
 
 ### Added

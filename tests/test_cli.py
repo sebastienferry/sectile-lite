@@ -21,6 +21,7 @@ EXPECTED_SKILLS = {
     "sectile-lite-daily",
     "sectile-lite-board",
     "sectile-lite-dispatch",
+    "sectile-lite-next",
     "sectile-lite-clarify-issue",
     "sectile-lite-specify-issue",
     "sectile-lite-implement-issue",
@@ -96,12 +97,24 @@ class TestCliAndPackaging(unittest.TestCase):
             fetched = run_cli("get", "DEV-001")
             self.assertEqual(fetched["prUrls"], ["https://github.com/acme/repo/pull/10"])
 
+            nxt = run_cli("next", "--running", "--queued")
+            self.assertTrue(nxt["sessionsKnown"])
+            self.assertEqual(nxt["recommendations"][0]["key"], "DEV-001")
+            self.assertEqual(nxt["recommendations"][0]["command"], "/sectile-lite-implement-issue DEV-001")
+            self.assertIn("🧭 Next", nxt["markdown"])
+            busy = run_cli("next", "--running", "DEV-001")
+            self.assertEqual(busy["recommendations"], [])
+            self.assertEqual(busy["notToday"][0]["key"], "DEV-001")
+
             doc = run_cli("doctor")
             self.assertTrue(doc["ok"])
 
             contract_proc = subprocess.run([str(BIN), "contract", "tracker"], capture_output=True, text=True, check=False)
             self.assertEqual(contract_proc.returncode, 0)
             self.assertIn("Tracker Access", contract_proc.stdout)
+            scout_proc = subprocess.run([str(BIN), "contract", "scout"], capture_output=True, text=True, check=False)
+            self.assertEqual(scout_proc.returncode, 0)
+            self.assertIn("Ticket Scout Contract", scout_proc.stdout)
 
     def test_installer_in_temp_home(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
